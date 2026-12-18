@@ -25,11 +25,15 @@ function spend(gold, gems=0){
   SAVE.gold -= gold; SAVE.gems -= gems; persist(); return true;
 }
 
+const stadiumField = again => field(`الملعب (${Object.keys(STADIUMS).length} ملعب)`,
+  el('select', {ariaLabel:'الملعب', onchange:e => { SAVE.stadium = e.target.value; persist(); again(); }}, ...Object.entries(STADIUMS).map(([k, v]) => el('option', {value:k, selected:k === SAVE.stadium}, v.n))),
+  el('div', {className:'mute'}, STADIUMS[SAVE.stadium].d || 'ملعب عادي بدون تأثيرات خاصة'), btn('🏟️ شاهد كل الملاعب', () => UI.go('stadiums', UI.current === 'setup' ? 'home' : UI.current), 'small'));
 const setup = {opp:'bot', diff:2};
 const CLASSIC_INFO = ['🏆','مباراة كلاسيك','11 ضد 11 · شوطان 90 دقيقة · أندية ومنتخبات'];
 const MODES = {
   match:['⚽','مباراة أركيد','تمرير ومراوغة وانزلاق شراري وتسديد'],
   chaos:['💣','الفوضى والمدافع','منحدرات وحواجز تنكسر ومدافع جانبية'],
+  nofloor:['🪂','الأرض ممنوعة','4 ضد 4: الكرة ما تلمس الأرض، والهدف بهدفين'],
   sudden:['⏱️','الهدف الذهبي','جولات قصيرة تتسارع، أول من يسجل 3'],
   kicks:['🎯','الركلات المنحنية','زاوية وقوة ودوران ضد حائط وحارس'],
   runner:['🏃','مسار المراوغة','اخترق المدافعين والفخاخ قبل انتهاء الوقت'],
@@ -52,19 +56,47 @@ const UI = {
     persist(); scrollTo(0, 0);
   },
   screens:{
+    lineup(s, a){ Squad.open(s, {lg:a.lg, idx:a.idx, size:a.size, onClose:() => this.go(a.back)}); },
     home(s){
       const tile = ([ico, n, d], fn, cls='card') => el('button', {type:'button', className:cls, onclick:() => { SFX.unlock(); fn(); }}, el('span', {className:'ico'}, ico), el('span', {}, n), small(d));
       s.append(poster(() => this.go('classic'), () => this.go('setup', 'match')), el('h2', {}, `هلا ${SAVE.name}`), tile(CLASSIC_INFO, () => this.go('classic'), 'card hero'),
         el('div', {className:'grid'}, tile(['🛡️', SAVE.club.made ? SAVE.club.name : 'ابنِ ناديك', 'شعار وألوان ولاعبين وبكجات، والعب به أونلاين'], () => this.go('club')),
           tile(['🌍','قابل لاعب أونلاين','مباراة سريعة أو غرفة برقم مع خويك'], () => this.go('online', 'classic')),
+          tile(['🏀','كرة السلة','ملعب سلة بقواعد القدم أو بقواعد السلة'], () => this.go('basket')),
+          tile(['📖','طور القصة','أسطورة الملاعيب بصوت الراوي'], () => this.go('story')),
+          tile(['🎯','المهام','جوائز وبطاقات'], () => this.go('missions')),
+          tile(['📘','الشرح والتحكم','تعلّم سريع وتخصيص الأزرار'], () => this.go('tutorial')),
+          tile(['🏆','الكؤوس','كأس 32 نادي وكأس 32 منتخب'], () => this.go('cup')),
+          tile(['🏟️','الملاعب', `${Object.keys(STADIUMS).length} ملعب بتأثيرات مختلفة`], () => this.go('stadiums', 'home')),
+          tile(['🧑‍⚖️','الحكم والجهاز الفني','احكم المباراة أو درّب فريقك'], () => this.go('officials')),
           tile(['🔥','مسيرة التحديات', `${SAVE.done.length} / ${CHALLENGES.length} منجزة`], () => this.go('challenges'))),
         el('h2', {}, 'ألعاب الأركيد'),
         el('div', {className:'grid'}, ...Object.entries(MODES).map(([k, info]) => tile(info, () => { if (ARCADE[k]) G.start(k); else this.go('setup', k); }))),
         el('div', {className:'row tools'}, btn('⛶ ملء الشاشة', () => this.fullscreen(), 'small'),
           btn(SAVE.quality === 'high' ? '✨ الجرافيكس: عالي' : '⚡ الجرافيكس: خفيف', () => { SAVE.quality = SAVE.quality === 'high' ? 'low' : 'high'; persist(); applyQuality(); this.go('home'); }, 'small')));
     },
-    classic(s){
-      const c = SAVE.classic, again = () => { persist(); this.go('classic'); };
+    cup(s){ Cup.screen(s); }, missions(s){ MissionScreen(s); }, story(s){ Story.screen(s); }, tutorial(s){ Tutorial.screen(s); }, controls(s, b){ Controls.screen(s, b); },
+    stadiums(s){
+      const back = this.arg || 'home';
+      s.append(el('h2', {}, `🏟️ الملاعب (${Object.keys(STADIUMS).length})`), small('اختر ملعبك: كل ملعب له تأثير مختلف على الكرة واللاعبين.'),
+        el('div', {className:'grid stad'}, ...Object.entries(STADIUMS).map(([k, v]) => el('button', {type:'button', className:'card stadium' + (SAVE.stadium === k ? ' sel' : ''), onclick:() => { SAVE.stadium = k; persist(); this.go('stadiums', back); }},
+          el('span', {className:'swatch', style:`background:linear-gradient(135deg,${v.g1 || '#2a8a3e'},${v.g2 || '#237a35'})`}), el('b', {}, v.n), small(v.d || 'ملعب عادي بدون تأثيرات')))),
+        btn('رجوع ◀', () => this.go(back === 'home' ? 'home' : back), 'primary'));
+    },
+    officials(s){
+      const c = SAVE.classic, role = SAVE.offRole || 'ref', again = () => { persist(); this.go('officials'); };
+      const t0 = findTeam(c.lg, c.team), t1 = findTeam(c.olg, c.opp);
+      s.append(el('h2', {}, '🧑‍⚖️ الحكم والجهاز الفني'), small('مباراة بين فريقين كمبيوتر وأنت تدير: تلعب هذا الدور لهذه المباراة فقط، وباقي الأوضاع تبقى عادية.'),
+        stadiumField(again),
+        field('دورك', choices({ref:'حكم (تتحرك بالملعب وتصفّر وتعطي كروت)', coach:'جهاز فني (خطة وتبديلات)', both:'حكم + جهاز فني'}, role, v => { SAVE.offRole = v; again(); })),
+        card(el('b', {}, `${t0.n} ⚔ ${t1.n}`), small('غيّر الفريقين والمدة من «مباراة كلاسيك»'), btn('تغيير الفرق', () => this.go('classic'), 'small')),
+        small('الحكم: عصا الحركة = تمشي · تسديد = صفارة · تمرير = أصفر · مهارة = أحمر · انزلاق = الفار. وفيه أزرار على الشاشة.'),
+        btn('ابدأ المباراة ▶', () => G.start('classic', {opp:'bot', diff:2, role, size:c.size, len:c.len, lg:c.lg, team:c.team, olg:c.olg, oppTeam:c.opp}), 'primary'));
+    },
+    basket(s){ this.screens.classic.call(this, s, 'basket'); },
+    classic(s, kind){
+      const bk = kind === 'basket'; if (!bk) setup.hoop = ''; else if (!setup.hoop) setup.hoop = 'gk';
+      const c = SAVE.classic, again = () => { persist(); this.go(bk ? 'basket' : 'classic'); };
       const teamBox = (title, lgKey, teamKey) => {
         if (!LEAGUES[c[lgKey]].teams[c[teamKey]]) c[teamKey] = 0;
         const team = findTeam(c[lgKey], c[teamKey]);
@@ -75,15 +107,17 @@ const UI = {
           el('select', {ariaLabel:'الفريق', onchange:e => { c[teamKey] = +e.target.value; again(); }}, ...LEAGUES[c[lgKey]].teams.map((t, i) => el('option', {value:i, selected:i === c[teamKey]}, t.n))),
           small(`القوة ${team.r}`));
       };
-      s.append(el('h2', {}, 'مباراة كلاسيك'), el('div', {className:'grid'}, teamBox('فريقك', 'lg', 'team'), teamBox('الخصم', 'olg', 'opp')),
-        field('الخصم', choices({bot:'ضد البوت', local:'لاعبان على نفس الجهاز', online:'أونلاين'}, setup.opp, v => { setup.opp = v; again(); })),
+      s.append(el('h2', {}, bk ? '🏀 كرة السلة' : 'مباراة كلاسيك'), bk ? small('كل ملعب يتحول لملعب سلة. اختر القواعد: كرة قدم (تسدد بالقدم نحو السلة) أو كرة سلة (نقطتين وثلاثية وساعة هجمة 24 ثانية وبدون فاول).') : null, el('div', {className:'grid'}, teamBox('فريقك', 'lg', 'team'), teamBox('الخصم', 'olg', 'opp')),
+        field('الخصم', choices({bot:'ضد البوت', local:'لاعبان على نفس الجهاز (1 ضد 1)', coop:'أنت وخويك فريق واحد ضد البوت', online:'أونلاين'}, setup.opp, v => { setup.opp = v; again(); })),
         setup.opp === 'bot' ? field('الصعوبة', choices({1:'سهل', 2:'متوسط', 3:'صعب', 4:'محترف', 5:'أسطوري'}, setup.diff, v => { setup.diff = +v; again(); })) : null,
         field('مدة المباراة الحقيقية (الساعة دائماً 90 دقيقة)', choices({4:'4 دقائق', 6:'6 دقائق', 10:'10 دقائق', 90:'90 دقيقة كاملة'}, c.len, v => { c.len = +v; again(); })),
         field('عدد اللاعبين', choices({11:'11 ضد 11', 7:'7 ضد 7', 5:'5 ضد 5'}, c.size, v => { c.size = +v; again(); })),
+        btn('🧩 تشكيلة فريقك والاحتياط', () => this.go('lineup', {lg:c.lg, idx:c.team, size:c.size, back:'classic'}), 'hot'),
         casterField(again),
-        field('الملعب', choices(Object.fromEntries(Object.entries(STADIUMS).map(([k, v]) => [k, v.n])), SAVE.stadium, v => { SAVE.stadium = v; again(); })),
-        setup.opp === 'online' ? btn('إلى الغرف ▶', () => this.go('online', 'classic'), 'primary')
-          : btn('ابدأ المباراة ▶', () => G.start('classic', {...setup, size:c.size, len:c.len, lg:c.lg, team:c.team, olg:c.olg, oppTeam:c.opp}), 'primary'));
+        stadiumField(again),
+        bk ? field('القواعد', choices({gk:'⚽ بقواعد كرة القدم · مع حارس', nogk:'⚽ بقواعد كرة القدم · بدون حارس', bb:'🏀 بقواعد كرة السلة'}, setup.hoop, v => { setup.hoop = v; again(); })) : null,
+        setup.opp === 'online' ? btn('إلى الغرف ▶', () => this.go('online', bk ? 'basket' : 'classic'), 'primary')
+          : btn('ابدأ المباراة ▶', () => G.start('classic', {...setup, role:'player', size:c.size, len:c.len, lg:c.lg, team:c.team, olg:c.olg, oppTeam:c.opp}), 'primary'));
     },
     setup(s, mode){
       const again = () => this.go('setup', mode);
@@ -91,18 +125,19 @@ const UI = {
         field('الخصم', choices({bot:'ضد البوت', local:'لاعبان على نفس الجهاز'}, setup.opp, v => { setup.opp = v; again(); })),
         setup.opp === 'bot' ? field('صعوبة البوت', choices({1:'سهل', 2:'متوسط', 3:'صعب', 4:'محترف', 5:'أسطوري'}, setup.diff, v => { setup.diff = +v; again(); })) : null,
         casterField(again),
-        field('الملعب', choices(Object.fromEntries(Object.entries(STADIUMS).map(([k, v]) => [k, v.n])), SAVE.stadium, v => { SAVE.stadium = v; again(); })),
+        stadiumField(again),
         field('كرتك الخاصة (شحن كامل)', choices(Object.fromEntries(SAVE.balls.map(k => [k, BALLS[k].n])), SAVE.ball, v => { SAVE.ball = v; again(); })),
         btn('ابدأ المباراة ▶', () => G.start(mode, {...setup}), 'primary'));
     },
     online(s, pre){
       const info = el('div', {className:'mute'});
       const input = el('input', {inputMode:'numeric', maxLength:6, placeholder:'رقم الغرفة (6 أرقام)', ariaLabel:'رقم الغرفة'});
-      let mode = pre === 'classic' ? 'classic' : 'match';
-      const select = el('select', {ariaLabel:'طور الغرفة', onchange:e => { mode = e.target.value; }},
-        ...['classic','match','chaos','sudden'].map(k => el('option', {value:k, selected:k === mode}, k === 'classic' ? CLASSIC_INFO[1] : MODES[k][1])));
+      let mode = pre === 'classic' ? 'classic' : pre === 'basket' ? 'hoop' + (setup.hoop || 'gk') : 'match'; Net.hoop = /^hoop/.test(mode) ? mode.slice(4) : '';
+      const HN = {hoopgk:'🏀 سلة بقواعد القدم · مع حارس', hoopnogk:'🏀 سلة بقواعد القدم · بدون حارس', hoopbb:'🏀 سلة بقواعد كرة السلة'};
+      const select = el('select', {ariaLabel:'طور الغرفة', onchange:e => { mode = e.target.value; Net.hoop = /^hoop/.test(mode) ? mode.slice(4) : ''; }},
+        ...['classic','hoopgk','hoopnogk','hoopbb','match','chaos','sudden','nofloor'].map(k => el('option', {value:k, selected:k === mode}, HN[k] || (k === 'classic' ? CLASSIC_INFO[1] : MODES[k][1]))));
       const found = el('div', {className:'mute'});
-      s.append(el('h2', {}, 'اللعب أونلاين'), casterField(() => this.go('online', pre)), el('div', {className:'card hero'}, el('b', {}, '🌍 قابل لاعب (مباراة كلاسيك سريعة)'),
+      s.append(el('h2', {}, 'اللعب أونلاين'), casterField(() => this.go('online', pre)), stadiumField(() => this.go('online', pre)), el('div', {className:'card hero'}, el('b', {}, '🌍 قابل لاعب (مباراة كلاسيك سريعة)'),
           small(`تلعب بفريق: ${findTeam(SAVE.classic.lg, SAVE.classic.team).n} · غيّره من شاشة الكلاسيك`),
           el('div', {className:'row'}, btn('ابحث عن خصم', () => Net.quick(msg => { found.textContent = msg; }), 'primary'), btn('إلغاء', () => { Net.close(); found.textContent = ''; })), found),
         el('div', {className:'grid'},
@@ -125,7 +160,8 @@ const UI = {
     look(s){
       s.append(el('h2', {}, 'شكل الشخصية'), el('div', {className:'grid'}, ...Object.entries(STYLES).map(([k, n]) => {
         const own = SAVE.styles.includes(k);
-        return card(preview(k, SAVE.kit), el('b', {}, n), btn(SAVE.style === k ? 'مختار ✓' : own ? 'اختيار' : `شراء ${STYLE_COST[k]} 🪙`, () => {
+        return card(preview(k, SAVE.kit), el('b', {}, n), btn(SAVE.style === k ? 'مختار ✓' : own ? 'اختيار' : STYLE_COST[k] < 0 ? '🔒 من المتجر' : `شراء ${STYLE_COST[k]} 🪙`, () => {
+          if (!own && STYLE_COST[k] < 0) return this.go('shop');
           if (!own) { if (!spend(STYLE_COST[k])) return; SAVE.styles.push(k); }
           SAVE.style = k; this.go('look');
         }, SAVE.style === k ? 'sel' : ''));
@@ -148,21 +184,24 @@ const UI = {
     shop(s){
       const done = msg => { SFX.play('power'); toast(msg); this.go('shop'); };
       const claimed = SAVE.gift === today();
-      s.append(el('h2', {}, 'المتجر'), el('p', {className:'mute'}, 'كل العملات من داخل اللعبة، ولا يوجد دفع حقيقي.'), el('div', {className:'grid'},
+      s.append(el('h2', {}, 'المتجر'), el('p', {className:'mute'}, 'كل العملات من داخل اللعبة. وتحت في المتجر مشتريات حقيقية اختيارية لدعم اللعبة.'), el('div', {className:'grid'},
         card(el('b', {}, '🎁 هدية يومية'), small('100 ذهب و 3 جواهر'), btn(claimed ? 'استلمتها اليوم' : 'استلام', () => {
           if (SAVE.gift === today()) return toast('عد غداً');
           SAVE.gift = today(); SAVE.gold += 100; SAVE.gems += 3; done('استلمت الهدية');
         }, claimed ? '' : 'primary')),
+        Ads.card('gems'), Ads.card('gold'),
         card(el('b', {}, '🪙 كيس ذهب'), small('300 ذهب'), btn('10 💎', () => { if (spend(0, 10)) { SAVE.gold += 300; done('+300 ذهب'); } })),
         card(el('b', {}, '💰 صندوق ذهب'), small('1000 ذهب'), btn('28 💎', () => { if (spend(0, 28)) { SAVE.gold += 1000; done('+1000 ذهب'); } })),
         card(el('b', {}, '💎 باقة جواهر'), small('5 جواهر'), btn('250 🪙', () => { if (spend(250)) { SAVE.gems += 5; done('+5 جواهر'); } })),
         card(el('b', {}, '🛡️ درع حماية'), small('يحفظ كؤوسك عند خسارة واحدة'), btn('150 🪙', () => { if (spend(150)) { SAVE.shields++; done('+1 درع'); } })),
         ...Object.entries(BALLS).filter(([, b]) => b.cost).map(([k, b]) => card(el('b', {}, `الكرة ${b.n}`), small(b.d),
-          SAVE.balls.includes(k) ? el('b', {}, '✅ تملكها') : btn(`${b.cost} 🪙`, () => { if (spend(b.cost)) { SAVE.balls.push(k); SAVE.ball = k; done('حصلت على كرة جديدة'); } })))));
+          SAVE.balls.includes(k) ? el('b', {}, '✅ تملكها') : btn(`${b.cost} 🪙`, () => { if (spend(b.cost)) { SAVE.balls.push(k); SAVE.ball = k; done('حصلت على كرة جديدة'); } })))),
+        el('h3', {style:'margin-top:22px'}, '💳 مشتريات حقيقية (اختيارية)'), small('تدفع عبر Gumroad، وتوصلك رسالة فيها مفتاح ترخيص. الصقه هنا للتفعيل. المشتريات لا تُسترد داخل اللعبة.'), el('div', {className:'grid'}, ...Gum.cards()));
     },
     board(s){
       const rivals = [['ذيب الهداف','اليمن',620],['برق الحارة','السعودية',480],['سهم الليل','مصر',350],['نمر الجبل','المغرب',260],['رعد المدرج','العراق',180],['فهد السريع','الأردن',110],['عقاب الصحراء','عمان',60],['ليث الملعب','تونس',20]];
       const rows = [...rivals.map(r => ({n:r[0], c:r[1], v:r[2]})), {n:SAVE.name, c:SAVE.country, v:SAVE.cups, me:true}].sort((a, b) => b.v - a.v);
+      if (LB_URL) return LB.screen(s);
       s.append(el('h2', {}, 'لوحة التصنيف'), el('p', {className:'mute'}, 'تصنيف محلي: منافسوك هنا أندية افتراضية على جهازك.'),
         el('table', {}, el('tbody', {}, ...rows.map((r, i) => el('tr', {className:r.me ? 'me' : ''}, el('td', {}, `#${i+1}`), el('td', {}, r.n), el('td', {}, r.c), el('td', {}, `${r.v} 🏆`))))),
         el('p', {className:'mute'}, `مبارياتك ${SAVE.stats.matches} · انتصارات ${SAVE.stats.wins} · أهداف ${SAVE.stats.goals}`));
@@ -186,7 +225,8 @@ const UI = {
             a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
           }),
           btn('استيراد الحفظ', () => file.click()),
-          btn('هوية عشوائية جديدة', () => { const d = defaultSave(); SAVE.name = d.name; SAVE.country = d.country; SAVE.id = d.id; this.go('profile'); })), file);
+          btn('🏅 اعتزال اللاعب', () => Retire.show(), 'hot')), file,
+        ...(SAVE.legends.length ? [ card(el('b', {}, '🏛️ قاعة الأساطير'), ...SAVE.legends.map(l => small(`⭐ ${l.n} (${l.c}) — ${l.m} مباراة · ${l.w} فوز · ${l.g} هدف · ${l.t} 🏆`)))] : []));
     },
     club(s){
       const c = SAVE.club, save = () => { c.made = true; syncClub(); persist(); this.go('club'); };
@@ -194,15 +234,14 @@ const UI = {
       const color = (key, label) => field(label, el('input', {type:'color', value:c[key], className:'color', onchange:e => { c[key] = e.target.value; save(); }}));
       const shirt = el('canvas', {width:120, height:140, className:'shirt'}), g = shirt.getContext('2d');
       g.scale(4.6, 4.6); drawChar(g, 13, 21, SAVE.style, clubTeam(), 0, 1, false, {fy:1, moving:false, mood:'happy', seed:3});
-      const pack = (cost, premium) => btn(`${premium ? 'بكج ذهبي' : 'بكج عادي'} · ${cost} 🪙`, () => { if (!spend(cost)) return; const msg = openPack(premium); SFX.play('goal'); save(); toast(msg); });
+      const pack = (cost, premium) => btn(`${premium ? 'بكج ذهبي' : 'بكج عادي'} · ${cost} 🪙`, () => { SFX.unlock(); if (SAVE.gold < cost) return toast('الذهب لا يكفي'); Pack.open(premium, again => { syncClub(); this.go('club'); if (again) setTimeout(() => $('.packbtn' + (premium ? '.p' : '.n')) && $('.packbtn' + (premium ? '.p' : '.n')).click(), 50); }); }, 'packbtn ' + (premium ? 'p' : 'n'));
       s.append(el('h2', {}, `${c.name} · قوة ${clubRating()}`), el('div', {className:'grid'},
         card(el('div', {className:'row'}, badge(), shirt), field('اسم النادي', name)),
         card(color('a', 'اللون الأساسي'), color('b', 'اللون الثانوي'), field('شكل الشعار', choices(SHAPES, c.shape, v => { c.shape = v; save(); })))),
         el('div', {className:'row tools'}, pack(250, false), pack(700, true),
           btn('العب بناديك', () => { SAVE.classic.lg = 'club'; SAVE.classic.team = 0; c.made = true; persist(); this.go('classic'); }, 'primary'),
           btn('أونلاين بناديك', () => { SAVE.classic.lg = 'club'; SAVE.classic.team = 0; c.made = true; persist(); this.go('online', 'classic'); }, 'hot')),
-        el('h2', {}, 'التشكيلة'), el('div', {className:'grid'}, ...c.players.map(p => card(el('b', {}, `${p.r} · ${p.n}`), small(p.pos),
-          btn('تدريب +1 · 100 🪙', () => { if (p.r >= 95) return toast('وصل للحد'); if (spend(100)) { p.r++; SFX.play('power'); save(); } }, 'small')))));
+        el('h2', {}, 'التشكيلة'), el('div', {className:'row tools'}, btn('🧩 التشكيلة والاحتياط والتدريب', () => this.go('lineup', {lg:'club', idx:0, size:SAVE.classic.size, back:'club'}), 'primary'), small('اختر الخطة، بدّل اللاعبين، وشوف قوة كل واحد.')));
     },
     challenges(s){
       s.append(el('h2', {}, `مسيرة التحديات ${SAVE.done.length}/${CHALLENGES.length}`), el('div', {className:'grid'}, ...CHALLENGES.map((c, i) =>
@@ -212,7 +251,7 @@ const UI = {
     guide(s){
       const rows = [['الفعل','لاعب 1','لاعب 2','يد التحكم (Xbox / PS)'],['الحركة','WASD أو الأسهم','الأسهم','العصا اليسرى'],['تسديد (اضغط مطولاً)','J أو مسطرة','. أو Enter','B / ○'],['تمرير (مطولاً = عالية) · تبديل اللاعب','K',',','A / ✕'],['انزلاق / مهارة','L','/','X / □'],['ركض','Shift الأيسر','Shift الأيمن','RB,RT / R1,R2'],['مهارة (تدبيل)','I','\'','العصا اليمنى أو LB/L1'],['تغيير الكاميرا','C','','زر 🎥'],['إيقاف','Esc أو P','','Start / Options']];
       s.append(el('h2', {}, 'طريقة اللعب'), el('div', {className:'scroll'}, el('table', {}, el('tbody', {}, ...rows.map(r => el('tr', {}, ...r.map(c => el('td', {}, c))))))),
-        ...['التدبيل (زر المهارة والكرة معك): بدون اتجاه = المقص وخداع الجسم · للأمام ومدافع قدامك = كوبري · للأمام بدونه = قوس قزح · للخلف = السحبة · للجانب = الدوامة · للجانب مع الركض = إلاستيكو · ضغط مطول وأنت واقف = تنطيط. تتابع الحركات يعطي كومبو يملأ الطاقة.',
+        ...['التدبيل (زر المهارة والكرة معك): بدون اتجاه = المقص وخداع الجسم · للأمام ومدافع قدامك = كوبري · للأمام بدونه = دبل · للخلف = السحبة · للجانب = الدوامة · للجانب مع الركض = إلاستيكو · ضغط مطول وأنت واقف = تنطيط. تتابع الحركات يعطي كومبو يملأ الطاقة · جديد: لعبة «الأرض ممنوعة» (4 ضد 4، الهدف بهدفين)، و30 ملعباً بتأثيرات مختلفة، وفتح الباقات بكروت واحتفالات، ووضع «الحكم والجهاز الفني» من إعدادات المباراة الكلاسيكية (الفار والغرفة والضيافة). · التشكيلة: من «مباراة كلاسيك» أو «ناديي» اختر الخطة وبدّل الأساسي بالاحتياط وشوف قوة كل لاعب (⚠ = خارج مركزه). أثناء المباراة: إيقاف مؤقت ثم «تبديلات» (5 كحد أقصى). خروج الحارس: اضغط التمرير مرتين بسرعة والكرة قرب مرماك. · الكومبو يفتح روليت (للجانب) وكعب (بدون اتجاه) وكاسة (للأمام مع مدافع والركض). بدون الكرة: زر المهارة = كتف، التسديد والكرة في الهواء = ضربة طائرة أو مقصية، زر الانزلاق للحارس = قفزة. الحكم يعطي الفاول والبطاقات 🟨🟥 والجزاء والحرة القريبة والبعيدة (الوضع الكلاسيكي).',
           'التسديدة الخارقة: استمر بالضغط بعد امتلاء الشريط؛ تقترب الكاميرا ويبطؤ الزمن. اترك قبل أن يحمرّ الشريط وإلا طارت فوق المرمى.',
           'الشريط الأخضر لياقتك: الركض يستنزفها، وعند التعب يبطؤ اللاعب ويلهث.',
           'الكلاسيك: رميات تماس، ركنيات، ركلات مرمى، أخطاء، ضربات جزاء، وتسلل.',
@@ -254,6 +293,13 @@ const UI = {
     const o = $('#overlay');
     o.replaceChildren(el('h2', {}, title), el('p', {}, info), el('div', {className:'row'}, ...buttons.map(b => btn(...b))));
     o.hidden = false;
+  },
+  /* بطاقة التبديل المتحركة: يخرج بالأحمر ويدخل بالأخضر */
+  subCard(out, inn, kit){
+    const old = $('#subcard'); if (old) old.remove();
+    const row = (cls, ico, p) => el('div', {className:'sc-row ' + cls}, el('b', {}, ico), el('span', {className:'sc-n'}, p.n), el('span', {className:'sc-r'}, `${p.r} · ${PCODE[p.pos]}`));
+    const c = el('div', {id:'subcard', className:'subcard', style:`border-color:${(kit && kit.a) || '#ffcc33'}`}, el('div', {className:'sc-t'}, '🔁 تبديل'), row('in', '▲', inn), row('out', '▼', out));
+    document.body.append(c); setTimeout(() => c.classList.add('go'), 20); setTimeout(() => c.remove(), 4200);
   },
   hideOverlay(){ $('#overlay').hidden = true; }
 };

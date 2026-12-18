@@ -1,6 +1,6 @@
 'use strict';
 /* المعلّق والجمهور: يشتغلون في المباريات فقط */
-const CASTERS = {sultan:'سلطان', haytham:'هيثم', jack:'Jack (English)', off:'بدون معلق'};
+const CASTERS = {sultan:'سلطان', haytham:'هيثم', yassin:'ياسين', zakaria:'زكريا', jack:'Jack (English)', off:'بدون معلق'};
 const PRI = {goal:5, longgoal:5, end:5, half:4, second:3, post:3, save:3, penalty:3, foul:2, offside:2, miss:2, welcome:2, late:2, after:1, kickoff:1, shot:1, chance:1, skill:1, attack:0, boring:0, wisdom:0, story:0, st_ice:0, st_sand:0};
 const FALLBACK = {longgoal:'goal', miss:'chance', corner:'attack', penalty:'foul'};
 

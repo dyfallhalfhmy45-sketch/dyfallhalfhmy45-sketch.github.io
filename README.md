@@ -31,3 +31,13 @@
 - `ads.txt` لازم يكون في جذر النطاق (مستودع `username.github.io` أو نطاق خاص)، مو داخل مجلد المشروع.
 - لا تضع إعلانات على شاشة اللعب، ولا تفعّل الإعلانات التلقائية أو اللاصقة.
 - فعّل رسالة الموافقة من «الخصوصية والمراسلة» في AdSense قبل عرض الإعلانات لزوار أوروبا.
+
+## التصنيف العالمي (اختياري، مجاني)
+1. ادخل console.firebase.google.com ← Add project ← Build ← Realtime Database ← Create database (أي منطقة، Start in locked mode).
+2. من تبويب Rules الصق:
+```
+{ "rules": { "lb": { ".indexOn": ["v"], ".read": true,
+  "$id": { ".write": "newData.hasChildren(['n','c','v','w']) && newData.child('v').isNumber() && newData.child('v').val() <= 100000 && newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('c').isString() && newData.child('c').val().length <= 20" } } } }
+```
+3. انسخ رابط القاعدة (مثل https://xxxx-default-rtdb.firebaseio.com) وضعه في `js/config.js` داخل `LB_URL`.
+ملاحظة: لا يوجد خادم يتحقق من النتائج، فاللاعب المتمكن قد يزوّر رقمه؛ للمسابقات الجدية استخدم خادماً يتحقق.

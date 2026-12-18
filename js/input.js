@@ -5,9 +5,11 @@ const keys = new Set(), touch = [NOINPUT(), NOINPUT()];
 const GAMEKEYS = ['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash','Period','Comma','Enter','Quote'];
 addEventListener('keydown', e => {
   if (!G.run) return;
+  if (e.target && e.target.closest && e.target.closest('input,textarea,select')) return;
   if (GAMEKEYS.includes(e.code) && $('#overlay').hidden) e.preventDefault();
   keys.add(e.code);
   if (e.code === 'KeyC' && !e.repeat) G.cycleCam();
+  if (e.code === 'KeyG' && !e.repeat && G.sendGhost) G.sendGhost(G.humanTeam());
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) G.pause();
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -20,8 +22,8 @@ function padInput(n){
   const p = pads()[n]; if (!p) return NOINPUT();
   const b = i => !!(p.buttons[i] && p.buttons[i].pressed), dz = v => Math.abs(v || 0) < .2 ? 0 : v;
   return {x:dz(p.axes[0]) + b(15) - b(14), y:dz(p.axes[1]) + b(13) - b(12),
-    pass:b(0), shoot:b(1) || b(3), slide:b(2), sprint:b(5) || b(7),
-    skill:b(4) || b(6) || Math.hypot(p.axes[2] || 0, p.axes[3] || 0) > .6, sx:dz(p.axes[2]), sy:dz(p.axes[3])};
+    pass:b(PB().pass), shoot:b(PB().shoot) || (PB().shoot === 1 && b(3)), slide:b(PB().slide), sprint:b(PB().sprint) || (PB().sprint === 5 && b(7)),
+    skill:b(PB().skill) || (PB().skill === 4 && b(6)) || Math.hypot(p.axes[2] || 0, p.axes[3] || 0) > .6, sx:dz(p.axes[2]), sy:dz(p.axes[3])};
 }
 function rumble(n, strong=.6, ms=160){
   const p = pads()[n], v = p && p.vibrationActuator;
@@ -32,8 +34,9 @@ function readInput(i, solo){
   const k = c => keys.has(c) ? 1 : 0, t = touch[i], g = padInput(i);
   let x = 0, y = 0, shoot = false, pass = false, slide = false, sprint = false, skill = false;
   if (i === 0) {
-    x = k('KeyD') - k('KeyA'); y = k('KeyS') - k('KeyW');
-    shoot = !!(k('KeyJ') || k('Space')); pass = !!k('KeyK'); slide = !!k('KeyL'); sprint = !!k('ShiftLeft'); skill = !!k('KeyI');
+    const kb = KB();
+    x = k(kb.right) - k(kb.left); y = k(kb.down) - k(kb.up);
+    shoot = !!(k(kb.shoot) || k('Space')); pass = !!k(kb.pass); slide = !!k(kb.slide); sprint = !!k(kb.sprint); skill = !!k(kb.skill);
   }
   if (i === 1 || solo) {
     x += k('ArrowRight') - k('ArrowLeft'); y += k('ArrowDown') - k('ArrowUp');

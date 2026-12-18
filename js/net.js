@@ -1,7 +1,7 @@
 'use strict';
 /* الأونلاين: اتصال WebRTC مباشر عبر PeerJS. المضيف هو صاحب المحاكاة، والضيف يرسل أزراره فقط. */
-const PREFIX = 'malaeeb-v6-';
-const PKEYS = ['x','y','vx','vy','fx','fy','frame','charge','over','slide','stun','stam','energy','trick','tt','tdur','kick','jz'];
+const PREFIX = 'malaeeb-v19-';
+const PKEYS = ['x','y','vx','vy','fx','fy','frame','charge','over','slide','stun','stam','energy','trick','tt','tdur','kick','jz','off','act','at','ad'];
 const Net = {
   peer:null, conn:null, remote:NOINPUT(), timer:0, watch:0, lastSeen:0, frame:0,
   status(s){
@@ -14,7 +14,8 @@ const Net = {
     if (!navigator.onLine) { toast('لا يوجد إنترنت — العب أوفلاين'); return false; }
     return true;
   },
-  look(){ return {kit:SAVE.kit, style:SAVE.style, ball:SAVE.ball, name:SAVE.name, lg:SAVE.classic.lg, team:SAVE.classic.team, side:findTeam(SAVE.classic.lg, SAVE.classic.team)}; },
+  look(){ return {kit:SAVE.kit, style:SAVE.style, ball:SAVE.ball, name:SAVE.name, lg:SAVE.classic.lg, team:SAVE.classic.team, side:findTeam(SAVE.classic.lg, SAVE.classic.team),
+    sq:Object.fromEntries([5, 7, 11].map(z => [z, lineupOf(squadFor(SAVE.classic.lg, SAVE.classic.team, z))]))}; },
   cleanTeam(t){
     const col = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#2b6fff';
     t = t || {};
@@ -24,10 +25,11 @@ const Net = {
     l = l || {};
     return {kit:Number.isInteger(l.kit) && KITS[l.kit] ? l.kit : 1, style:Object.hasOwn(STYLES, l.style) ? l.style : 'classic',
       ball:Object.hasOwn(BALLS, l.ball) ? l.ball : 'fire', name:String(l.name || 'خصم').slice(0, 24),
-      lg:Object.hasOwn(LEAGUES, l.lg) ? l.lg : 'spl', side:l.side ? this.cleanTeam(l.side) : null, team:Number.isInteger(l.team) && l.team >= 0 && l.team < 20 ? l.team : 1};
+      lg:Object.hasOwn(LEAGUES, l.lg) ? l.lg : 'spl', side:l.side ? this.cleanTeam(l.side) : null, team:Number.isInteger(l.team) && l.team >= 0 && l.team < 40 ? l.team : 1,
+      sq:l.sq && typeof l.sq === 'object' ? {5:l.sq[5], 7:l.sq[7], 11:l.sq[11]} : null};
   },
   host(mode, onCode){
-    this.close(); if (!this.available()) return false;
+    this.close(); if (/^hoop/.test(mode)) { this.hoop = mode.slice(4); mode = 'classic'; } else this.hoop = ''; if (!this.available()) return false;
     this.status('wait');
     const code = String(Math.floor(100000 + Math.random()*900000));
     const peer = this.peer = new Peer(PREFIX + code);
@@ -46,6 +48,7 @@ const Net = {
   onHost(d, mode){
     if (!d || typeof d !== 'object') return;
     this.lastSeen = Date.now();
+    if (d.t === 'chat') return Chat.recv(d.txt, 'خصمك');
     if (d.t === 'hello' && !G.net) {
       this.guestLook = this.cleanLook(d.look); this.mode = mode; this.status('on'); this.rematch(); this.monitor();
     } else if (d.t === 'in') {
@@ -57,7 +60,8 @@ const Net = {
     if (!this.conn) return;
     this.remote = NOINPUT(); G.net = {role:'host'};
     const g = this.guestLook, c = SAVE.classic;
-    const opts = {opp:'online', diff:3, oppLook:g, stadium:SAVE.stadium, size:c.size, len:c.len === 90 ? 90 : c.len, lg:c.lg, team:c.team, olg:g.lg, oppTeam:g.team, teams:[findTeam(c.lg, c.team), g.side || findTeam(g.lg, g.team)]};
+    const opts = {opp:'online', diff:3, oppLook:g, stadium:SAVE.stadium, size:c.size, len:c.len === 90 ? 90 : c.len, lg:c.lg, team:c.team, olg:g.lg, oppTeam:g.team, teams:[findTeam(c.lg, c.team), g.side || findTeam(g.lg, g.team)],
+      hoop:['gk','nogk','bb'].includes(this.hoop) ? this.hoop : '', sq:[lineupOf(squadFor(c.lg, c.team, c.size)), (g.sq && cleanLineup(g.sq[c.size], c.size)) || lineupOf(squadFor(g.lg, g.team, c.size))]};
     G.start(this.mode, opts);
     this.conn.send({t:'start', mode:this.mode, opts, looks:G.m.looks});
   },
@@ -79,7 +83,7 @@ const Net = {
   quick(onStatus, k=1){
     if (k === 1) { this.close(); if (!this.available()) return; this.status('wait'); }
     if (k > 8) return this.fail('كل الغرف مشغولة، جرّب بعد قليل');
-    const slot = PREFIX + 'q' + k;
+    const slot = PREFIX + 'q' + (this.hoop || '') + k;
     const next = () => { if (this.peer !== peer) return; clearTimeout(this.timer); this.conn = null; this.peer = null; peer.destroy(); this.quick(onStatus, k+1); };
     const wait = () => {
       if (this.peer !== peer) return; clearTimeout(this.timer); this.conn = null; this.peer = null; peer.destroy();
@@ -106,17 +110,21 @@ const Net = {
   onGuest(d){
     if (!d || typeof d !== 'object') return;
     this.lastSeen = Date.now();
+    if (d.t === 'chat') return Chat.recv(d.txt, 'خصمك');
     if (d.t === 'full') { this.close(); toast('الغرفة ممتلئة'); }
     else if (d.t === 'start') {
       clearTimeout(this.timer); this.status('on'); G.net = {role:'guest'};
-      const mode = ['match','chaos','sudden','classic'].includes(d.mode) ? d.mode : 'match', o = d.opts || {}, host = this.cleanLook(o);
-      const opts = {opp:'online', diff:3, stadium:Object.hasOwn(STADIUMS, o.stadium) ? o.stadium : 'night',
+      const mode = ['match','chaos','sudden','nofloor','classic'].includes(d.mode) ? d.mode : 'match', o = d.opts || {}, host = this.cleanLook(o);
+      const opts = {opp:'online', diff:3, hoop:['gk','nogk','bb'].includes(o.hoop) ? o.hoop : '', stadium:Object.hasOwn(STADIUMS, o.stadium) ? o.stadium : 'night',
         size:[5,7,11].includes(o.size) ? o.size : 11, len:[4,6,10,90].includes(o.len) ? o.len : 6,
-        teams:Array.isArray(o.teams) ? o.teams.slice(0, 2).map(t => this.cleanTeam(t)) : undefined, lg:host.lg, team:host.team, olg:this.cleanLook({lg:o.olg}).lg, oppTeam:this.cleanLook({team:o.oppTeam}).team};
+        teams:Array.isArray(o.teams) ? o.teams.slice(0, 2).map(t => this.cleanTeam(t)) : undefined, sq:Array.isArray(o.sq) ? o.sq.slice(0, 2) : undefined, lg:host.lg, team:host.team, olg:this.cleanLook({lg:o.olg}).lg, oppTeam:this.cleanLook({team:o.oppTeam}).team};
       G.start(mode, opts); G.side = 1;
       if (mode !== 'classic') G.m.looks = d.looks.map(l => this.cleanLook(l));
       else G.m.looks.forEach((l, i) => { l.style = this.cleanLook(d.looks[i]).style; l.ball = this.cleanLook(d.looks[i]).ball; });
       this.monitor();
+    } else if (d.t === 'sub' && G.net && G.m && G.m.classic) {
+      const lu = G.m.looks[d.team] && G.m.looks[d.team].lu, x = cleanLineup({f:lu && lu.f, st:lu ? lu.st.map((q, i) => i === d.role ? d.nb : q) : [], bn:[]}, G.m.size);
+      if (x) { lu.st[d.role] = x.st[d.role]; const p = G.m.p[d.team*G.m.size + d.role]; if (p) G.setPlayerFrom(p); }
     } else if (d.t === 's' && G.net && G.m) {
       const {p, ...state} = d.m;
       Object.assign(G.m, state);
@@ -129,8 +137,10 @@ const Net = {
   sendState(force){
     if (!this.conn || !this.conn.open || (!force && ++this.frame % 2)) return;
     const {p, looks, F, ...rest} = G.m, r = v => typeof v === 'number' ? Math.round(v*100)/100 : v;
-    this.conn.send({t:'s', m:{...rest, p:p.map(q => PKEYS.map(k => r(q[k])))}, ev:G.events.splice(0), msg:[FX.msg, FX.msgT], over:G.over});
+    this.conn.send({t:'s', m:{...rest, p:p.slice(0, G.m.size*2).map(q => PKEYS.map(k => r(q[k])))}, ev:G.events.splice(0), msg:[FX.msg, FX.msgT], over:G.over});
   },
+  sendChat(txt){ if (this.conn && this.conn.open) this.conn.send({t:'chat', txt:String(txt).slice(0, 120)}); },
+  sendSub(team, role, nb){ if (this.conn && this.conn.open) this.conn.send({t:'sub', team, role, nb:{n:nb.n, r:nb.r, pos:nb.pos, seed:nb.seed, ce:nb.ce}}); },
   sendInput(i){ if (this.conn && this.conn.open) this.conn.send({t:'in', ...i}); },
   /* كشف الانقطاع الصامت */
   monitor(){
