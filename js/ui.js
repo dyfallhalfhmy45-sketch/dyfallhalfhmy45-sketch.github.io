@@ -49,7 +49,7 @@ const UI = {
   current:'home', arg:null,
   go(name, arg){
     this.current = name; this.arg = arg;
-    const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg); if (name === 'home' && typeof AdSlots !== 'undefined') AdSlots.home(s); if (name === 'shop' && typeof AdSlots !== 'undefined') AdSlots.shop(s);
+    const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg); if (name === 'home' && typeof Intro !== 'undefined' && !SAVE.intro) Intro.show();
     $('#intro').hidden = name !== 'home';
     const tabs = [['home','الرئيسية'],['club','ناديي'],['challenges','التحديات'],['online','أونلاين'],['look','المظهر'],['village','القرية والتحديات'],['shop','المتجر'],['board','التصنيف'],['profile','هويتي'],['guide','طريقة اللعب']];
     s.append(el('nav', {className:'tabs'}, ...tabs.map(([k, t]) => btn(t, () => this.go(k), k === name ? 'sel' : ''))));
@@ -192,6 +192,11 @@ const UI = {
         ...(AD_DIRECT_URL ? [Ads.card('gems'), Ads.card('gold')] : []),
         card(el('b', {}, '🪙 كيس ذهب'), small('300 ذهب'), btn('10 💎', () => { if (spend(0, 10)) { SAVE.gold += 300; done('+300 ذهب'); } })),
         card(el('b', {}, '💰 صندوق ذهب'), small('1000 ذهب'), btn('28 💎', () => { if (spend(0, 28)) { SAVE.gold += 1000; done('+1000 ذهب'); } })),
+        card(el('b', {}, '⚡ بوست الذهب'), small(SAVE.boost > Date.now() ? 'مفعّل: الذهب ×1.5' : 'الذهب ×1.5 لمدة 24 ساعة'), btn('40 💎', () => { if (SAVE.boost > Date.now()) return toast('البوست شغال عندك'); if (spend(0, 40)) { SAVE.boost = Date.now() + 86400000; done('البوست شغال 24 ساعة'); } })),
+        card(el('b', {}, '🎰 عجلة الحظ'), small('جوائز ذهب وجواهر ودرع، والحظ يحدد'), btn('15 💎', () => { if (spend(0, 15)) Wheel.spin(); })),
+        card(el('b', {}, '🏦 خزنة الذهب'), small('3000 ذهب دفعة وحدة'), btn('80 💎', () => { if (spend(0, 80)) { SAVE.gold += 3000; done('+3000 ذهب'); } })),
+        card(el('b', {}, '📦 باكج لاعبين'), small('لاعبين عشوائيين لناديك'), btn('250 🪙', () => Pack.open(false))),
+        card(el('b', {}, '⭐ باكج مميز'), small('حظ أكبر في اللاعبين النادرين'), btn('700 🪙', () => Pack.open(true))),
         card(el('b', {}, '💎 باقة جواهر'), small('5 جواهر'), btn('250 🪙', () => { if (spend(250)) { SAVE.gems += 5; done('+5 جواهر'); } })),
         card(el('b', {}, '🛡️ درع حماية'), small('يحفظ كؤوسك عند خسارة واحدة'), btn('150 🪙', () => { if (spend(150)) { SAVE.shields++; done('+1 درع'); } })),
         ...Object.entries(BALLS).filter(([, b]) => b.cost).map(([k, b]) => card(el('b', {}, `الكرة ${b.n}`), small(b.d),
@@ -207,6 +212,7 @@ const UI = {
         el('p', {className:'mute'}, `مبارياتك ${SAVE.stats.matches} · انتصارات ${SAVE.stats.wins} · أهداف ${SAVE.stats.goals}`));
     },
     profile(s){
+      if (typeof GAuth !== 'undefined') GAuth.render(s);
       const name = el('input', {value:SAVE.name, maxLength:24, ariaLabel:'الاسم', onchange:e => { SAVE.name = e.target.value.trim() || SAVE.name; persist(); toast('تم الحفظ'); }});
       const country = el('select', {ariaLabel:'الدولة', onchange:e => { SAVE.country = e.target.value; persist(); }}, ...COUNTRIES.map(c => el('option', {value:c, selected:c === SAVE.country}, c)));
       const file = el('input', {type:'file', accept:'.json,application/json', hidden:true, onchange:async e => {

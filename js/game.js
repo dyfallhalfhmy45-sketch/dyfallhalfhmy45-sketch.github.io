@@ -1248,6 +1248,11 @@ const G = {
       const span = (SAVE.cam === 'near' ? 470 : m.size === 5 ? 620 : 800) * Math.min(1, VW/VH*1.5);
       tz = Math.max(fit, VW/span); tx = b.x + b.vx*14; ty = b.y + b.vy*10;
     } else if (!m.classic && SAVE.cam === 'near') { tz = fit*1.45; tx = b.x; ty = b.y; }
+    if (!this.replay && m.classic && m.pend && m.p[m.pend.vi] && !m.goalT) {
+      /* كاميرا الاحتكاك: قريبة على اللاعب المتضرر، مثل تقطيعة الفاول في الكرة الحديثة */
+      const v = m.p[m.pend.vi], o = m.p[m.pend.oi];
+      tz = Math.max(tz, 1.9); tx = o ? (v.x + o.x)/2 : v.x; ty = o ? (v.y + o.y)/2 - 10 : v.y - 10;
+    }
     const rr = m.restart, cs = !this.replay && m.classic && (rr && (rr.type === 'penalty' || rr.fk) ? {team:rr.team, x:rr.x, y:rr.y} : m.cs);
     if (cs && !m.goalT) {
       /* كاميرا الجزاء والحرة: قريبة وخلف الكرة باتجاه المرمى */

@@ -62,7 +62,7 @@ function newId(){
   return (a[0].toString(36) + a[1].toString(36)).toUpperCase().slice(0, 10);
 }
 function defaultSave(){
-  return {v:1,name:pick(NAMES1)+' '+pick(NAMES2),country:pick(COUNTRIES),id:newId(),gold:300,gems:20,cups:0,shields:1,
+  return { boost:0, intro:false,v:1,name:pick(NAMES1)+' '+pick(NAMES2),country:pick(COUNTRIES),id:newId(),gold:300,gems:20,cups:0,shields:1,
     kit:0,style:'classic',stadium:'night',ball:'fire',styles:['classic','bighead'],balls:['fire','speed'],
     village:{stadium:0,academy:0,market:0},classic:{lg:'spl',team:0,olg:'spl',opp:1,len:6,size:11},quality:'high',cam:'tv',caster:'sultan',club:defaultClub(),done:[],best:{keeper:0,juggle:0,bar:0,penalty:0},stats:{matches:0,wins:0,goals:0,kicks:0,runner:1,packs:0,cupsWon:0},tour:null,legends:[],lic:[],story:0,msDone:[],kb:null,pb:null,dev:'pc',daily:null,gift:'',muted:false};
 }
@@ -73,6 +73,8 @@ function sanitizeSave(o){
   const num = (v, def, max=1e9) => Number.isFinite(v) ? clamp(Math.floor(v), 0, max) : def;
   const str = (v, def) => typeof v === 'string' && v.trim() ? v.slice(0, 24) : def;
   { const t = o.tour; if (t && (t.kind === 'club' || t.kind === 'nat') && Array.isArray(t.ids) && t.ids.length === 32 && t.ids.every(x => x && typeof x.lg === 'string' && Number.isInteger(x.i)) && Array.isArray(t.alive) && t.alive.every(k => Number.isInteger(k) && k >= 0 && k < 32) && Number.isInteger(t.me) && t.me >= 0 && t.me < 32 && Number.isInteger(t.rnd)) d.tour = {kind:t.kind, ids:t.ids.map(x => ({lg:x.lg.slice(0, 8), i:x.i})), me:t.me, rnd:clamp(t.rnd, 0, 5), alive:t.alive, log:(Array.isArray(t.log) ? t.log : []).slice(0, 6).map(x => String(x).slice(0, 90)), out:!!t.out, won:!!t.won}; }
+  d.boost = Math.max(0, Number(o.boost) || 0);
+  d.google = o.google && typeof o.google === 'object' ? {id:String(o.google.id || '').slice(0, 40), n:String(o.google.n || '').slice(0, 24)} : null;
   d.legends = Array.isArray(o.legends) ? o.legends.slice(0, 12).filter(x => x && typeof x === 'object').map(x => ({n:String(x.n || '').slice(0, 24), c:String(x.c || '').slice(0, 20), m:num(x.m, 0, 1e6), w:num(x.w, 0, 1e6), g:num(x.g, 0, 1e6), t:num(x.t, 0, 1e6), s:num(x.s, 0, 99)})) : [];
   d.lic = Array.isArray(o.lic) ? o.lic.filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)).slice(-200) : [];
   if (o.ad && typeof o.ad.d === 'string') d.ad = {d:o.ad.d.slice(0, 12), n:num(o.ad.n, 0, 99), t:num(o.ad.t, 0, 9e12)};
@@ -145,7 +147,7 @@ function progress(kind, n=1){
   persist();
 }
 /* مكافأة الذهب مع ترقية السوق */
-function earn(gold){ const g = Math.round(gold * (1 + SAVE.village.market * .1)); SAVE.gold += g; persist(); return g; }
+function earn(gold){ const g = Math.round(gold * .7 * (1 + SAVE.village.market * .1) * (SAVE.boost > Date.now() ? 1.5 : 1)); SAVE.gold += g; persist(); return g; }
 
 let toastTimer;
 function toast(msg){

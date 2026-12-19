@@ -1,6 +1,8 @@
 'use strict';
 /* التصنيف العالمي: ضع هنا رابط قاعدة Firebase Realtime Database (مجاني) بدون / في النهاية.
    مثال: 'https://malaeeb-default-rtdb.firebaseio.com'  — الخطوات في ملف README (قسم التصنيف العالمي) */
+/* تسجيل الدخول بحساب Google (معرّف العميل عام وآمن للنشر، ما فيه سر) */
+const GOOGLE_CLIENT_ID = '660619844333-22bkq61k7e9ndcepmhggqhi4si63qv5h.apps.googleusercontent.com';
 const LB_URL = 'https://malaeeb-lb-default-rtdb.firebaseio.com';
 
 /* مشتريات حقيقية عبر Gumroad (اختيارية). كل منتج لازم يكون Published ومفعّل فيه في تبويب Content:

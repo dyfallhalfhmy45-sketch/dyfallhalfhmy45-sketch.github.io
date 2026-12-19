@@ -284,3 +284,89 @@ const AdSlots = {
   },
   shop(s){ const c = ADSTERRA.banner320; s.append(this.iframe(this.box('ad-banner', 50), c)); }
 };
+
+/* ---------- تسجيل الدخول بحساب Google (اختياري، يحفظ الاسم فقط في الجهاز) ---------- */
+const GAuth = {
+  decode(jwt){
+    const b = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent([...atob(b)].map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
+  },
+  onCred(r){
+    try {
+      const p = this.decode(r.credential);
+      SAVE.google = {id:String(p.sub || ''), n:String(p.given_name || p.name || '').slice(0, 24)};
+      if (SAVE.google.n) SAVE.name = SAVE.google.n;
+      persist(); toast(`أهلاً ${SAVE.google.n || ''}! تم تسجيل الدخول`); UI.go('profile');
+    } catch(e) { toast('تعذّر تسجيل الدخول، جرّب مرة ثانية'); }
+  },
+  signOut(){
+    SAVE.google = null; persist();
+    try { google.accounts.id.disableAutoSelect(); } catch(e) {}
+    toast('تم تسجيل الخروج'); UI.go('profile');
+  },
+  render(s){
+    const box = el('div', {className:'gbox'});
+    const ready = typeof google !== 'undefined' && google.accounts && google.accounts.id && GOOGLE_CLIENT_ID;
+    if (SAVE.google) {
+      box.append(el('b', {}, `مسجّل باسم: ${SAVE.google.n || 'لاعب'}`), btn('تسجيل الخروج', () => this.signOut(), 'small'));
+    } else if (ready) {
+      google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID, callback:r => this.onCred(r)});
+      const slot = el('div', {});
+      google.accounts.id.renderButton(slot, {theme:'filled_black', size:'large', text:'signin_with', shape:'pill', locale:'ar', width:260});
+      box.append(el('div', {className:'mute'}, 'سجّل بحساب Google عشان يحفظ اسمك ويظهر في التصنيف'), slot);
+    } else {
+      box.append(el('div', {className:'mute'}, 'تسجيل Google يحتاج اتصال بالإنترنت'));
+    }
+    s.append(box);
+  }
+};
+
+/* ---------- مقدمة الشخصيات: تظهر مرة واحدة عند أول دخول للقائمة ---------- */
+const Intro = {
+  LINES: [
+    {who:'عمّو فهد', ico:'🎙️', t:'يا هلا بالكل! اسمع يا وليدي، الحارة كلها تنتظرك في ملاعيب.'},
+    {who:'أبو سليمان', ico:'🧔', t:'أنا المدرب، وهذا الفريق نصفه نايم ونصفه يبي الكورة في الشارع. وش رايك تقوّيه؟'},
+    {who:'خالد', ico:'🧑', t:'أنا خالد لاعب الحارة، بس الكورة عندي قديمة وأرضنا مليانة حفر. تبيني أوريك كبري؟ 😂'},
+    {who:'عمّو فهد', ico:'🎙️', t:'هذا الملعب بكرة ناس وبكرة فاول وكرت، والحكم عنده صفارة وقرار. ابدأ وخلّ الجمهور يعرف اسمك.'},
+    {who:'أبو سليمان', ico:'🧔', t:'تبي تفوز؟ العب بعقلك، وإذا خسرت، ترى الكورة مو نهاية الدنيا. يلا!'}
+  ],
+  show(){
+    if (SAVE.intro) return;
+    let i = 0;
+    const box = el('div', {id:'introlay', className:'introlay', role:'dialog', ariaLabel:'مقدمة اللعبة'});
+    const draw = () => {
+      const L = this.LINES[i];
+      box.replaceChildren(
+        el('div', {className:'intro-chars'}, ...[...new Set(this.LINES.map(x => x.who))].map(n => el('div', {className:'intro-ch' + (n === L.who ? ' on' : '')}, el('span', {className:'intro-face'}, this.LINES.find(x => x.who === n).ico), el('small', {}, n)))),
+        el('div', {className:'intro-box'}, el('b', {className:'intro-who'}, L.who), el('p', {className:'intro-t'}, L.t)),
+        el('div', {className:'intro-btns'},
+          btn('تخطي', () => this.end(), 'small'),
+          btn(i < this.LINES.length - 1 ? 'التالي ◀' : 'يلا نلعب ⚽', () => { if (i < this.LINES.length - 1) { i++; draw(); } else this.end(); }, 'primary'))
+      );
+    };
+    document.body.append(box); draw();
+  },
+  end(){
+    SAVE.intro = true; persist();
+    const b = document.getElementById('introlay'); if (b) b.remove();
+  }
+};
+
+/* ---------- عجلة الحظ (جوائز عشوائية مرجّحة) ---------- */
+const Wheel = {
+  PRIZES: [
+    {w:38, t:'+100 ذهب', f(){ SAVE.gold += 100; }},
+    {w:25, t:'+250 ذهب', f(){ SAVE.gold += 250; }},
+    {w:20, t:'+3 جواهر', f(){ SAVE.gems += 3; }},
+    {w:10, t:'+1 درع حماية', f(){ SAVE.shields++; }},
+    {w:4,  t:'+15 جوهرة', f(){ SAVE.gems += 15; }},
+    {w:3,  t:'+1000 ذهب 🎉', f(){ SAVE.gold += 1000; }}
+  ],
+  spin(){
+    const tot = this.PRIZES.reduce((a, p) => a + p.w, 0);
+    let r = Math.random() * tot, pick = this.PRIZES[0];
+    for (const p of this.PRIZES) { if ((r -= p.w) < 0) { pick = p; break; } }
+    pick.f(); persist(); SFX.play('power');
+    toast(`🎰 الحظ جاب لك: ${pick.t}`); UI.go('shop');
+  }
+};

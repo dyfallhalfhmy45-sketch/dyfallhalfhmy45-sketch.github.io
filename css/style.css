@@ -243,3 +243,18 @@ button{user-select:none;-webkit-user-select:none}
 .adslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:14px auto;max-width:100%;overflow:hidden}
 .adslot .adlbl{font-size:10px;color:var(--mute);opacity:.75}
 .ad-native{width:min(100%,760px)}.ad-rect{width:300px}.ad-banner{width:320px}
+
+.gbox{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px auto;padding:12px;border:2px solid var(--line);border-radius:12px;max-width:340px;text-align:center}
+
+.introlay{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 30%,#2a1a55ee,#070a16f5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:auto}
+.intro-chars{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.intro-ch{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.45;transform:scale(.92);transition:.25s}
+.intro-ch.on{opacity:1;transform:scale(1.08)}
+.intro-face{font-size:54px;line-height:1;filter:drop-shadow(0 6px 10px #0008)}
+.intro-box{max-width:520px;width:100%;background:#0b1022f2;border:3px solid var(--line);border-radius:14px;padding:16px 18px;text-align:start}
+.intro-who{color:var(--gold);font-size:18px}
+.intro-t{font-size:18px;line-height:1.7;margin:6px 0 0}
+.intro-btns{display:flex;gap:10px;justify-content:center}
+#screen .card{animation:cardIn .32s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#screen .card{animation:none}}

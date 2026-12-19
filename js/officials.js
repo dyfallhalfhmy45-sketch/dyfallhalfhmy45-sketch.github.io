@@ -36,7 +36,7 @@ Object.assign(G, {
       const sp = o.speed || 0, risk = (o.behind ? .28 : .06) + (sp > 2.6 ? .12 : 0) + (box || near ? .06 : 0);
       if (o.behind && sp > 3.2 && (near || box) && off.role && Math.random() < .18) kind = 3; else if (Math.random() < risk) kind = 1;
     }
-    m.pend = {vi, oi, offTeam, o, box, until:m.t + 420, truth:{foul:real, kind, pen:real && box}};
+    m.pend = {vi, oi, offTeam, o, box, until:m.t + 900, truth:{foul:real, kind, pen:real && box}};
     FX.say('⚠ احتكاك! صفّر أو كمّل', 70); Chat.coaches(this, victim, off);
   },
   coachSay(t, truth, box, vteam){
