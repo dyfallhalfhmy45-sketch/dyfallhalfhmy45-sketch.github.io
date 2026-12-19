@@ -49,7 +49,7 @@ const UI = {
   current:'home', arg:null,
   go(name, arg){
     this.current = name; this.arg = arg;
-    const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg);
+    const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg); if (name === 'home' && typeof AdSlots !== 'undefined') AdSlots.home(s); if (name === 'shop' && typeof AdSlots !== 'undefined') AdSlots.shop(s);
     $('#intro').hidden = name !== 'home';
     const tabs = [['home','الرئيسية'],['club','ناديي'],['challenges','التحديات'],['online','أونلاين'],['look','المظهر'],['village','القرية والتحديات'],['shop','المتجر'],['board','التصنيف'],['profile','هويتي'],['guide','طريقة اللعب']];
     s.append(el('nav', {className:'tabs'}, ...tabs.map(([k, t]) => btn(t, () => this.go(k), k === name ? 'sel' : ''))));
@@ -189,7 +189,7 @@ const UI = {
           if (SAVE.gift === today()) return toast('عد غداً');
           SAVE.gift = today(); SAVE.gold += 100; SAVE.gems += 3; done('استلمت الهدية');
         }, claimed ? '' : 'primary')),
-        Ads.card('gems'), Ads.card('gold'),
+        ...(AD_DIRECT_URL ? [Ads.card('gems'), Ads.card('gold')] : []),
         card(el('b', {}, '🪙 كيس ذهب'), small('300 ذهب'), btn('10 💎', () => { if (spend(0, 10)) { SAVE.gold += 300; done('+300 ذهب'); } })),
         card(el('b', {}, '💰 صندوق ذهب'), small('1000 ذهب'), btn('28 💎', () => { if (spend(0, 28)) { SAVE.gold += 1000; done('+1000 ذهب'); } })),
         card(el('b', {}, '💎 باقة جواهر'), small('5 جواهر'), btn('250 🪙', () => { if (spend(250)) { SAVE.gems += 5; done('+5 جواهر'); } })),

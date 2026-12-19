@@ -262,3 +262,25 @@ const Ads = {
     }, 1000); b.textContent = `⏳ ${s} ث`;
   }
 };
+
+/* منع تكبير الشاشة عند الضغط المزدوج السريع (آيفون/أندرويد) */
+(function(){ let last = 0;
+  document.addEventListener('touchend', e => { const n = Date.now(); if (n - last < 350 && e.target.closest && e.target.closest('button,#stage,#pads,.chatbox')) e.preventDefault(); last = n; }, {passive:false});
+  ['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+  document.addEventListener('dblclick', e => { if (e.target.closest && e.target.closest('button,#stage')) e.preventDefault(); });
+})();
+
+/* ---------- إعلانات Adsterra: أماكن ثابتة بمقاس محدد، بعيدة عن اللعب ---------- */
+const AdSlots = {
+  box(cls, h){ return el('div', {className:'adslot ' + cls, style:'min-height:' + h + 'px'}, el('small', {className:'adlbl'}, 'إعلان')); },
+  inline(text){ const s = document.createElement('script'); s.textContent = text; return s; },
+  ext(src){ const s = document.createElement('script'); s.src = src; s.async = true; return s; },
+  iframe(box, c){ box.append(this.inline(`atOptions = {'key':'${c.key}','format':'iframe','height':${c.h},'width':${c.w},'params':{}};`), this.ext(c.src)); return box; },
+  home(s){
+    const n = this.box('ad-native', 200); const nb = ADSTERRA.native;
+    n.append(this.ext(nb.src), el('div', {id: nb.box}));
+    s.append(n);
+    if (ADSTERRA.rect300.key) s.append(this.iframe(this.box('ad-rect', 250), {...ADSTERRA.rect300, w:300, h:250}));
+  },
+  shop(s){ const c = ADSTERRA.banner320; s.append(this.iframe(this.box('ad-banner', 50), c)); }
+};

@@ -1489,7 +1489,7 @@ function paintCourt(g, m){
     g.save(); g.beginPath(); g.rect(F.x, F.y, w, h); g.clip(); g.beginPath(); g.arc(rx, m.cy, HOOP3, left ? -Math.PI/2 : Math.PI/2, left ? Math.PI/2 : Math.PI*1.5); g.stroke(); g.restore();
   }
 }
-const TAGS = ['ملاعيب','الحارة','مهارة','كوبري!','الملوك','يلا','99','هدّاف'];
+const TAGS = ['ملاعيب','الحارة','مهارة','كوبري!','الملوك','يلا','99','هدّاف'].concat(typeof SPONSORS !== 'undefined' ? SPONSORS : []);
 const NEON = ['#c6ff00','#ff3d8b','#22d3ee','#ff9f1c','#b388ff'];
 function paintPitch(g, m){
   if (m.hoop) return paintCourt(g, m);
