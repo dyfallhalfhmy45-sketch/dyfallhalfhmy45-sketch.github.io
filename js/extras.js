@@ -204,6 +204,7 @@ const Retire = {
     const st = SAVE.stats, legends = [...SAVE.legends, {n:SAVE.name, c:SAVE.country, m:st.matches, w:st.wins, g:st.goals, t:SAVE.cups, s:Math.min(99, Math.floor(st.wins/3))}].slice(-12);
     const keep = {legends, kb:SAVE.kb, pb:SAVE.pb, dev:SAVE.dev, caster:SAVE.caster, quality:SAVE.quality, cam:SAVE.cam, muted:SAVE.muted, lb:SAVE.lb};
     if (LB_URL && SAVE.lb) fetch(`${LB_URL}/lb/${encodeURIComponent(SAVE.id)}.json`, {method:'DELETE'}).catch(() => {});
+    Mail.notifyDev('اعتزال لاعب', `اعتزل ${SAVE.name} (${SAVE.country}) بعد ${SAVE.stats.matches} مباراة و${SAVE.cups} كأس.`);
     SAVE = Object.assign(defaultSave(), keep); SAVE.gold += bonus; persist();
     const l = $('#retlay'); if (l) l.remove(); toast('🏅 تم الاعتزال... وبدأت أسطورة جديدة'); UI.go('profile');
   }
@@ -412,3 +413,17 @@ const Gate = {
 };
 
 
+
+/* ---------- البريد والإشعارات للمطوّر ---------- */
+const Mail = {
+  ready(){ return !!(MAIL.service && MAIL.template && MAIL.key); },
+  async send(to, subject, body){
+    if (!this.ready()) return false;
+    try {
+      const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({service_id:MAIL.service, template_id:MAIL.template, user_id:MAIL.key, template_params:{to_email:to, subject, body}})});
+      return r.ok;
+    } catch(e) { return false; }
+  },
+  notifyDev(subject, body){ return this.send(DEV_MAIL, subject, body); }
+};

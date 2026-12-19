@@ -35,3 +35,18 @@ const ADSTERRA = {
   rect300:   {key:'07e232aed456f2b8cb5c28e641cfba7a', src:'https://bauval.org/22/07e232aed456f2b8cb5c28e641cfba7a', w:300, h:250},
   native:    {src:'https://bauval.org/21/3fb41bb472077bde6c36fd6b1639eb6f', box:'container-3fb41bb472077bde6c36fd6b1639eb6f'}
 };
+
+/* ===== إعدادات المطوّر (عدّلها أنت) ===== */
+/* مباراة رسمية: حدد الموعد واللاعبين والمعلق والحكم. بدون مباراة لا تُباع التذاكر. مثال:
+   {id:'official-1', time:'الجمعة 8 يناير 20:00', home:'نادي الأبطال', away:'صقور الحارة', commentator:'ياسين', referee:'أبو صافرة'} */
+const OFFICIAL_MATCH = null;
+
+/* إرسال الإيميلات عبر EmailJS (مجاني، المفاتيح عامة وآمنة للنشر). بدونها ما تنرسل رسائل وتظهر رسالة توضيح للاعب.
+   أنشئ حساب في emailjs.com، واربط Gmail، وأنشئ Template فيه المتغيرات: {{to_email}} {{subject}} {{body}}. */
+const MAIL = {service:'service_2aky7ak', template:'template_58875ul', key:'erqpiSI5Apiz8Xbvl'};
+
+/* بصمة كلمة سر المطور (SHA-256). ما تكتب كلمة السر نفسها هنا. لتوليدها افتح Console في المتصفح واكتب:
+   crypto.subtle.digest('SHA-256', new TextEncoder().encode('كلمتك')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
+   والصق الناتج هنا. */
+const DEV_HASH = '';
+const DEV_MAIL = 'dyfallhalfhmy45@gmail.com';

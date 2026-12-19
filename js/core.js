@@ -62,7 +62,7 @@ function newId(){
   return (a[0].toString(36) + a[1].toString(36)).toUpperCase().slice(0, 10);
 }
 function defaultSave(){
-  return { boost:0, intro:false, gate:false, train:{d:'', last:0, acc:40}, league:null, votedMoment:'', votes:null,v:1,name:pick(NAMES1)+' '+pick(NAMES2),country:pick(COUNTRIES),id:newId(),gold:300,gems:20,cups:0,shields:1,
+  return { boost:0, intro:false, gate:false, train:{d:'', last:0, acc:40}, league:null, votedMoment:'', votes:null, devMode:false,v:1,name:pick(NAMES1)+' '+pick(NAMES2),country:pick(COUNTRIES),id:newId(),gold:300,gems:20,cups:0,shields:1,
     kit:0,style:'classic',stadium:'night',ball:'fire',styles:['classic','bighead'],balls:['fire','speed'],
     village:{stadium:0,academy:0,market:0},classic:{lg:'spl',team:0,olg:'spl',opp:1,len:6,size:11},quality:'high',cam:'tv',caster:'sultan',club:defaultClub(),done:[],best:{keeper:0,juggle:0,bar:0,penalty:0},stats:{matches:0,wins:0,goals:0,kicks:0,runner:1,packs:0,cupsWon:0},tour:null,legends:[],lic:[],story:0,msDone:[],kb:null,pb:null,dev:'pc',daily:null,gift:'',muted:false};
 }
@@ -77,6 +77,7 @@ function sanitizeSave(o){
   d.gate = o.gate === true;
   d.train = o.train && typeof o.train === 'object' ? {d:String(o.train.d || '').slice(0, 10), last:num(o.train.last, 0, 9e15), acc:num(o.train.acc, 40, 100)} : {d:'', last:0, acc:40};
   d.votedMoment = String(o.votedMoment || '').slice(0, 40);
+  d.devMode = o.devMode === true;
   d.votes = o.votes && typeof o.votes === 'object' ? Object.fromEntries(Object.entries(o.votes).slice(0, 10).map(([k, v]) => [String(k).slice(0, 40), num(v, 0, 1e6)])) : null;
   d.league = o.league && typeof o.league === 'object' ? {joined:!!o.league.joined, playing:!!o.league.playing} : null;
   d.intro = o.intro === true;

@@ -41,19 +41,43 @@ UI.screens.league = function(s){
 const SEAT_ROWS = {A:[0,0,0,1,1,1,0,0,0,0],B:[0,0,0,0,0,0,0,0,0,0],C:[0,0,0,0,0,0,0,0,0,0],D:[0,0,0,0,0,0,0,0,0,0],E:[0,0,0,0,0,0,0,0,0,0],F:[0,0,0,0,0,0,0,0,0,0],G:[0,0,0,0,0,0,0,0,0,0]};
 const INVITE_CODE = 'ALLAEEB-V7K2-0X9A';
 UI.screens.stands = function(s){
-  const seat = SAVE.ticket || null;
+  const seat = SAVE.ticket || null, M = typeof OFFICIAL_MATCH !== 'undefined' ? OFFICIAL_MATCH : null;
   const rows = Object.keys(SEAT_ROWS).map(r => el('div', {className:'srow'}, el('span', {className:'rlbl'}, r),
     ...Array.from({length:12}, (_, i) => {
       const id = r + (i + 1), price = r === 'A' ? 50 : r <= 'C' ? 35 : 20, cls = r === 'A' ? 'vvip' : r <= 'C' ? 'vip' : 'std';
       return el('button', {type:'button', className:`seat ${cls}${seat && seat.id === id ? ' on' : ''}`, ariaLabel:`مقعد ${id}`, onclick:() => { SAVE.ticket = {id, price}; persist(); this.go('stands'); }}, '');
     })));
-  const buy = () => { if (!SAVE.ticket) return toast('اختر مقعد أولاً'); if (!spend(SAVE.ticket.price)) return; persist(); toast(`تذكرتك للمقعد ${SAVE.ticket.id} جاهزة`); this.go('stands'); };
+  const emailIn = el('input', {type:'email', placeholder:'بريدك لاستلام التذكرة', ariaLabel:'البريد الإلكتروني', maxLength:120});
+  const buy = async () => {
+    if (!M) return toast('ما فيه مباراة رسمية الحين');
+    if (!SAVE.ticket) return toast('اختر مقعد أولاً');
+    const mail = emailIn.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast('اكتب بريداً صحيحاً');
+    if (!SAVE.devMode && !spend(SAVE.ticket.price)) return;
+    persist();
+    const body = `تذكرتك لمباراة: ${M.home} × ${M.away}\nالموعد: ${M.time}\nالمقعد: ${SAVE.ticket.id}\nالمعلق: ${M.commentator} · الحكم: ${M.referee}\nطريقة الحضور: ادخل اللعبة من نفس الحساب واضغط «تذكرتي» في صفحة المدرجات قبل الموعد بعشر دقائق.`;
+    const ok = await Mail.send(mail, 'تذكرتك لمباراة ملاعيب', body);
+    toast(ok ? 'تم إرسال التذكرة على بريدك' : 'تم الحجز. البريد غير مفعّل بعد، والتذكرة ظاهرة في الصفحة');
+    this.go('stands');
+  };
   const codeIn = el('input', {placeholder:'ALLAEEB-XXXX-XXXX', ariaLabel:'كود الدعوة', maxLength:24});
-  s.append(el('h1', {className:'pg-title'}, 'المدرجات والتذاكر', el('span', {className:'pill'}, 'VIP مفتوح')));
+  const devIn = el('input', {type:'password', placeholder:'كلمة المطور', ariaLabel:'كلمة المطور'});
+  const unlockDev = async () => {
+    if (!DEV_HASH) return toast('وضع المطور غير مفعّل');
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(devIn.value));
+    const hex = [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
+    if (hex === DEV_HASH) { SAVE.devMode = true; persist(); toast('وضع المطور مفعّل: تذاكر بلا حدود'); this.go('stands'); } else toast('كلمة غير صحيحة');
+  };
+  s.append(el('h1', {className:'pg-title'}, 'المدرجات والتذاكر', el('span', {className:'pill'}, M ? 'مباراة رسمية' : 'لا توجد مباراة رسمية')));
   s.append(el('div', {className:'pg-2col'},
     card(el('b', {}, 'أرض الملعب'), el('div', {className:'pitch-bar'}, 'أرض الملعب'), ...rows, small('رمادي = عادي · بنفسجي = VIP · قوس قزح = VVIP · الأسعار من 20 إلى 50 ذهب.')),
-    card(el('b', {}, 'تذكرتك'), seat ? el('div', {className:'ticket'}, el('b', {}, seat.id), small(`${seat.price} ذهب`)) : small('لم تختر مقعداً بعد'), btn('احضر المباراة من مقعدك', buy, 'primary'),
-      el('hr'), el('b', {}, 'عندك كود دعوة؟'), codeIn, btn('تفعيل', () => { if (codeIn.value.trim().toUpperCase() === INVITE_CODE) { SAVE.ticket = {id:'A4', price:0}; persist(); toast('تم تفعيل الدعوة: مقعد VVIP'); this.go('stands'); } else toast('الكود غير صحيح'); }, 'primary'))));
+    card(el('b', {}, 'تذكرتك'),
+      M ? small(`${M.home} × ${M.away} · ${M.time}`) : small('التذاكر تُباع عند تحديد مباراة رسمية من المطور.'),
+      seat ? el('div', {className:'ticket'}, el('b', {}, seat.id), small(`${seat.price} ذهب`)) : small('لم تختر مقعداً بعد'),
+      M ? emailIn : null,
+      M ? btn(SAVE.devMode ? 'احجز مجاناً (مطور)' : 'احجز التذكرة', buy, 'primary') : null,
+      el('hr'), el('b', {}, 'عندك كود دعوة؟'), codeIn, btn('تفعيل', () => { if (codeIn.value.trim().toUpperCase() === INVITE_CODE) { SAVE.ticket = {id:'A4', price:0}; persist(); toast('تم تفعيل الدعوة: مقعد VVIP'); this.go('stands'); } else toast('الكود غير صحيح'); }, 'small'),
+      el('hr'), small('وضع المطور:'), devIn, btn('فتح', unlockDev, 'small'))));
 };
 
 const NEWS = [
@@ -63,7 +87,6 @@ const NEWS = [
 ];
 const MOMENT = ['كأس اليوم الوطني', 'ليلة النيون', 'تحدي الصحراء'];
 const BASE_VOTES = {'كأس اليوم الوطني':4, 'ليلة النيون':3, 'تحدي الصحراء':2};
-const DEV_MAIL = 'dyfallhalfhmy45@gmail.com';
 
 /* تحميل صورة من canvas */
 function saveCanvas(c, name){
