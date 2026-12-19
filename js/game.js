@@ -78,6 +78,7 @@ const G = {
 
   start(mode, opts={}){
     this.stop(); SFX.unlock(); clearInput();
+    if (SAVE.league && SAVE.league.playing) opts = {...(opts || {}), league:true};
     this.mode = mode; this.opts = opts; this.over = false; this.paused = false; this.run = true; this.side = 0;
     FX.parts = []; FX.shake = 0; FX.msgT = 0; this.events = [];
     this.rec = []; this.replay = null; this.goalSeen = false; this.quiet = 0; this.jokes = 0; Voice.stop();
@@ -546,6 +547,7 @@ const G = {
       m.half = 2; m.clock = 45; m.flip = -1; m.added = Math.ceil(rand(1, 4));
       for (const p of m.p) p.stam = 1;
       this.call('half', 0); this.kickoff(1); m.freeze = 180; FX.say('الشوط الثاني — تبديل المرمى', 170);
+      if (this.opts && this.opts.league && typeof Studio !== 'undefined') { this.pause(true); Studio.show(() => this.pause(false)); }
     } else this.finish();
   },
   nextRound(kick){
@@ -1407,6 +1409,7 @@ const G = {
     UI.score(`${m.score[0]} - ${m.score[1]}`, sub, m.looks, m.classic);
   },
   finish(){
+    if (SAVE.league) { SAVE.league.playing = false; persist(); }
     if (this.over) return;
     this.over = true; emit('whistle', 0, 0, ''); this.call('end', 0);
     if (this.net && this.net.role === 'host') Net.sendState(true);

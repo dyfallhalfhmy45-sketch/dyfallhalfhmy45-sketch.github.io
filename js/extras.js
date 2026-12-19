@@ -296,7 +296,7 @@ const GAuth = {
       const p = this.decode(r.credential);
       SAVE.google = {id:String(p.sub || ''), n:String(p.given_name || p.name || '').slice(0, 24)};
       if (SAVE.google.n) SAVE.name = SAVE.google.n;
-      persist(); toast(`أهلاً ${SAVE.google.n || ''}! تم تسجيل الدخول`); UI.go('profile');
+      SAVE.gate = true; persist(); toast(`أهلاً ${SAVE.google.n || ''}! تم تسجيل الدخول`); if (document.getElementById('gatelay')) { Gate.close(); } else UI.go('profile');
     } catch(e) { toast('تعذّر تسجيل الدخول، جرّب مرة ثانية'); }
   },
   signOut(){
@@ -324,14 +324,16 @@ const GAuth = {
 /* ---------- مقدمة الشخصيات: تظهر مرة واحدة عند أول دخول للقائمة ---------- */
 const Intro = {
   LINES: [
-    {who:'عمّو فهد', ico:'🎙️', t:'يا هلا بالكل! اسمع يا وليدي، الحارة كلها تنتظرك في ملاعيب.'},
-    {who:'أبو سليمان', ico:'🧔', t:'أنا المدرب، وهذا الفريق نصفه نايم ونصفه يبي الكورة في الشارع. وش رايك تقوّيه؟'},
-    {who:'خالد', ico:'🧑', t:'أنا خالد لاعب الحارة، بس الكورة عندي قديمة وأرضنا مليانة حفر. تبيني أوريك كبري؟ 😂'},
-    {who:'عمّو فهد', ico:'🎙️', t:'هذا الملعب بكرة ناس وبكرة فاول وكرت، والحكم عنده صفارة وقرار. ابدأ وخلّ الجمهور يعرف اسمك.'},
-    {who:'أبو سليمان', ico:'🧔', t:'تبي تفوز؟ العب بعقلك، وإذا خسرت، ترى الكورة مو نهاية الدنيا. يلا!'}
+    {who:'عمّو فهد', ico:'🎙️', t:'يا هلا ويا هلا! الحارات كلها طلعت للشارع، والجمهور جاي من كل مكان. اليوم ملاعيب تبدأ!'},
+    {who:'خالد', ico:'🧑', t:'أنا خالد، أسرع واحد في الحارة. وإذا شفتني أمشي بالراحة، لا تصدق، هذا فخ 😂'},
+    {who:'ريم المحللة', ico:'🧕', t:'الفريق اللي يلعب بقلبه أخطر من اللي يلعب بالورق. ركّز على التمرير وخلّ الكورة تشتغل عنك.'},
+    {who:'أبو سليمان', ico:'🧔', t:'الكورة مو ركض بس يا ولد، لازم تقرا الملعب وتعرف وين الفراغ. الكوبري بعقل، مو بعصبية!'},
+    {who:'صفّارة', ico:'🤖', t:'بيب! أنا الحكم الآلي. ما أحب الغش... إلا إذا كنت تبي تجربني 😏'},
+    {who:'الجمهور', ico:'📣', t:'هييييه! ولّعها يا حارة! كل هدف ترفع الصوت وكل فاول نطلع الكرت!'},
+    {who:'عمّو فهد', ico:'🎙️', t:'يلا، الملعب جاهز، والجمهور ينتظر. ابدأ المباراة وخلّ اسمك يطلع في الشاشة!'}
   ],
   show(){
-    if (SAVE.intro) return;
+    if (SAVE.intro || document.getElementById('introlay')) return;
     let i = 0;
     const box = el('div', {id:'introlay', className:'introlay', role:'dialog', ariaLabel:'مقدمة اللعبة'});
     const draw = () => {
@@ -370,3 +372,43 @@ const Wheel = {
     toast(`🎰 الحظ جاب لك: ${pick.t}`); UI.go('shop');
   }
 };
+
+/* ---------- بوابة الدخول: أول شي يشوفه اللاعب (Google أو تسجيل باسم) ---------- */
+const Gate = {
+  show(){
+    if (document.getElementById('gatelay')) return;
+    const box = el('div', {id:'gatelay', className:'introlay gate', role:'dialog', ariaLabel:'تسجيل الدخول'});
+    const nameIn = el('input', {value:SAVE.name, maxLength:24, ariaLabel:'اسم اللاعب'});
+    const country = el('select', {ariaLabel:'الدولة'}, ...COUNTRIES.map(c => el('option', {value:c, selected:c === SAVE.country}, c)));
+    const gSlot = el('div', {className:'gate-g'});
+    box.append(
+      el('div', {className:'gate-logo'}, '⚽'),
+      el('h1', {className:'gate-title'}, 'ملاعيب'),
+      el('p', {className:'gate-sub'}, 'كورة على أصولها · لعبة كرة قدم سعودية الهوية'),
+      el('div', {className:'gate-card'},
+        el('b', {}, '🔑 سجّل بحساب Google'), gSlot,
+        el('small', {className:'mute'}, 'يحفظ اسمك ويظهر لك في التصنيف'),
+        el('hr'),
+        el('b', {}, '✍️ أو سجّل اللعبة باسمك'),
+        nameIn, country,
+        btn('يلا نلعب ⚽', () => { SAVE.name = nameIn.value.trim().slice(0, 24) || SAVE.name; SAVE.country = country.value; this.close(); }, 'primary')
+      ),
+      el('small', {className:'mute gate-foot'}, 'بالدخول توافق على شروط الاستخدام وسياسة الخصوصية')
+    );
+    document.body.append(box);
+    if (typeof GAuth !== 'undefined') {
+      if (typeof google !== 'undefined' && google.accounts && google.accounts.id && GOOGLE_CLIENT_ID) {
+        google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID, callback:r => GAuth.onCred(r)});
+        google.accounts.id.renderButton(gSlot, {theme:'filled_black', size:'large', text:'signin_with', shape:'pill', locale:'ar', width:260});
+      } else gSlot.append(el('small', {className:'mute'}, 'زر Google يحتاج اتصال بالإنترنت'));
+    }
+  },
+  close(){
+    SAVE.gate = true; persist();
+    const g = document.getElementById('gatelay'); if (g) g.remove();
+    if (!SAVE.intro && typeof Intro !== 'undefined') Intro.show();
+    UI.go('home');
+  }
+};
+
+

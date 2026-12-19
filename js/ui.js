@@ -49,17 +49,22 @@ const UI = {
   current:'home', arg:null,
   go(name, arg){
     this.current = name; this.arg = arg;
-    const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg); if (name === 'home' && typeof Intro !== 'undefined' && !SAVE.intro) Intro.show();
+    const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg); if (name === 'home' && typeof Gate !== 'undefined') { if (!SAVE.gate) Gate.show(); else if (!SAVE.intro && typeof Intro !== 'undefined') Intro.show(); }
     $('#intro').hidden = name !== 'home';
-    const tabs = [['home','الرئيسية'],['club','ناديي'],['challenges','التحديات'],['online','أونلاين'],['look','المظهر'],['village','القرية والتحديات'],['shop','المتجر'],['board','التصنيف'],['profile','هويتي'],['guide','طريقة اللعب']];
-    s.append(el('nav', {className:'tabs'}, ...tabs.map(([k, t]) => btn(t, () => this.go(k), k === name ? 'sel' : ''))));
+    const main = [['home','الرئيسية'],['play','العب'],['league','الدوري'],['stands','المدرجات'],['news','الأخبار'],['club','ناديي']];
+    const more = [['challenges','التحديات'],['village','القرية'],['look','المظهر'],['shop','المتجر'],['board','التصنيف'],['profile','هويتي'],['guide','طريقة اللعب'],['online','أونلاين']];
+    const inMore = more.some(([k]) => k === name);
+    const mainBtns = [...main.map(([k, t]) => btn(t, () => this.go(k), k === name ? 'sel' : '')), btn(inMore ? 'المزيد ▴' : 'المزيد ▾', () => { this.moreOpen = !this.moreOpen; this.go(name, arg); }, inMore ? 'sel' : '')];
+    s.append(el('nav', {className:'tabs'}, ...mainBtns));
+    if (name === 'club' || name === 'training') s.append(el('nav', {className:'tabs more'}, btn('ناديي', () => this.go('club'), name === 'club' ? 'sel' : ''), btn('التدريب', () => this.go('training'), name === 'training' ? 'sel' : '')));
+    if (this.moreOpen || inMore) s.append(el('nav', {className:'tabs more'}, ...more.map(([k, t]) => btn(t, () => { this.moreOpen = false; this.go(k); }, k === name ? 'sel' : ''))));
     persist(); scrollTo(0, 0);
   },
   screens:{
     lineup(s, a){ Squad.open(s, {lg:a.lg, idx:a.idx, size:a.size, onClose:() => this.go(a.back)}); },
     home(s){
       const tile = ([ico, n, d], fn, cls='card') => el('button', {type:'button', className:cls, onclick:() => { SFX.unlock(); fn(); }}, el('span', {className:'ico'}, ico), el('span', {}, n), small(d));
-      s.append(poster(() => this.go('classic'), () => this.go('setup', 'match')), el('h2', {}, `هلا ${SAVE.name}`), tile(CLASSIC_INFO, () => this.go('classic'), 'card hero'),
+      s.append(poster(() => this.go('classic'), () => this.go('setup', 'match')), el('h2', {}, `هلا ${SAVE.name} · جاهز للمباراة؟`), tile(CLASSIC_INFO, () => this.go('classic'), 'card hero'),
         el('div', {className:'grid'}, tile(['🛡️', SAVE.club.made ? SAVE.club.name : 'ابنِ ناديك', 'شعار وألوان ولاعبين وبكجات، والعب به أونلاين'], () => this.go('club')),
           tile(['🌍','قابل لاعب أونلاين','مباراة سريعة أو غرفة برقم مع خويك'], () => this.go('online', 'classic')),
           tile(['🏀','كرة السلة','ملعب سلة بقواعد القدم أو بقواعد السلة'], () => this.go('basket')),
@@ -182,6 +187,7 @@ const UI = {
         card(el('b', {}, c.n), small(`${Math.min(d.p[i], c.t)} / ${c.t} · مكافأة ${c.gold} 🪙 و ${c.gems} 💎`), d.done[i] ? el('b', {}, '✅ مكتمل') : null))));
     },
     shop(s){
+      s.append(el('h1', {className:'pg-title'}, 'المتجر'));
       const done = msg => { SFX.play('power'); toast(msg); this.go('shop'); };
       const claimed = SAVE.gift === today();
       s.append(el('h2', {}, 'المتجر'), el('p', {className:'mute'}, 'كل العملات من داخل اللعبة. وتحت في المتجر مشتريات حقيقية اختيارية لدعم اللعبة.'), el('div', {className:'grid'},
@@ -204,6 +210,7 @@ const UI = {
         el('h3', {style:'margin-top:22px'}, '💳 مشتريات حقيقية (اختيارية)'), small('تدفع عبر Gumroad، وتوصلك رسالة فيها مفتاح ترخيص. الصقه هنا للتفعيل. المشتريات لا تُسترد داخل اللعبة.'), el('div', {className:'grid'}, ...Gum.cards()));
     },
     board(s){
+      s.append(el('h1', {className:'pg-title'}, 'التصنيف'));
       const rivals = [['ذيب الهداف','اليمن',620],['برق الحارة','السعودية',480],['سهم الليل','مصر',350],['نمر الجبل','المغرب',260],['رعد المدرج','العراق',180],['فهد السريع','الأردن',110],['عقاب الصحراء','عمان',60],['ليث الملعب','تونس',20]];
       const rows = [...rivals.map(r => ({n:r[0], c:r[1], v:r[2]})), {n:SAVE.name, c:SAVE.country, v:SAVE.cups, me:true}].sort((a, b) => b.v - a.v);
       if (LB_URL) return LB.screen(s);
@@ -212,6 +219,7 @@ const UI = {
         el('p', {className:'mute'}, `مبارياتك ${SAVE.stats.matches} · انتصارات ${SAVE.stats.wins} · أهداف ${SAVE.stats.goals}`));
     },
     profile(s){
+      s.append(el('h1', {className:'pg-title'}, 'هويتي'));
       if (typeof GAuth !== 'undefined') GAuth.render(s);
       const name = el('input', {value:SAVE.name, maxLength:24, ariaLabel:'الاسم', onchange:e => { SAVE.name = e.target.value.trim() || SAVE.name; persist(); toast('تم الحفظ'); }});
       const country = el('select', {ariaLabel:'الدولة', onchange:e => { SAVE.country = e.target.value; persist(); }}, ...COUNTRIES.map(c => el('option', {value:c, selected:c === SAVE.country}, c)));

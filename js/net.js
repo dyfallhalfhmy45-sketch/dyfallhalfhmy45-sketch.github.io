@@ -1,6 +1,6 @@
 'use strict';
 /* الأونلاين: اتصال WebRTC مباشر عبر PeerJS. المضيف هو صاحب المحاكاة، والضيف يرسل أزراره فقط. */
-const PREFIX = 'malaeeb-v26-';
+const PREFIX = 'malaeeb-v33-';
 const PKEYS = ['x','y','vx','vy','fx','fy','frame','charge','over','slide','stun','stam','energy','trick','tt','tdur','kick','jz','off','act','at','ad'];
 const Net = {
   peer:null, conn:null, remote:NOINPUT(), timer:0, watch:0, lastSeen:0, frame:0,

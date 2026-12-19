@@ -79,7 +79,7 @@ const Voice = {
     }).then(h => {
       if (!h) return;
       if (token !== this.token) return h.stop();
-      this.cur = h; if (sub) { sub.textContent = '🎙️ ' + text; sub.hidden = false; }
+      this.cur = h; if (sub) sub.hidden = true;
     }).catch(() => { if (token === this.token) { this.pri = -1; this.until = 0; } });
   },
   sync(){ if (this.cur) this.cur.volume(SAVE.muted ? 0 : this.level*1.3); }
