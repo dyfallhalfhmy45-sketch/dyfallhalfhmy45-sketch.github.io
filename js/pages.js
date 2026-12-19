@@ -61,16 +61,55 @@ const NEWS = [
   {tag:'قرار الحكم', c:'#ff8a1c', t:'طرد الحكم أبو صافرة بعد تحكيم غير عادل', d:'أثار غضب الجماهير، والنتيجة تبقى كما هي.'},
   {tag:'دوري اللعيب', c:'#7c4dff', t:'الجولة 1: نادي الأبطال 1-2 صقور الحارة', d:'فوز يقرّب الفريق من المجد.'}
 ];
-const MOMENT = [['كأس اليوم الوطني',4],['ليلة النيون',3],['تحدي الصحراء',2]];
+const MOMENT = ['كأس اليوم الوطني', 'ليلة النيون', 'تحدي الصحراء'];
+const BASE_VOTES = {'كأس اليوم الوطني':4, 'ليلة النيون':3, 'تحدي الصحراء':2};
+const DEV_MAIL = 'dyfallhalfhmy45@gmail.com';
+
+/* تحميل صورة من canvas */
+function saveCanvas(c, name){
+  const a = document.createElement('a'); a.download = name; a.href = c.toDataURL('image/png');
+  document.body.append(a); a.click(); a.remove();
+}
+/* بطاقة خبر بصورة جاهزة للنشر */
+function newsImage(n){
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 1080, 1080); bg.addColorStop(0, '#231046'); bg.addColorStop(.55, '#7a1650'); bg.addColorStop(1, '#ff7a18');
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
+  g.fillStyle = n.c; g.fillRect(0, 0, 1080, 150); g.fillStyle = '#111'; g.font = '700 70px Lalezar,Tahoma'; g.textAlign = 'right'; g.direction = 'rtl'; g.fillText(n.tag, 1020, 100);
+  g.fillStyle = '#c6ff00'; g.font = '200px Lalezar,Tahoma'; g.textAlign = 'center'; g.fillText('ملاعيب', 540, 480);
+  g.fillStyle = '#fff'; g.font = '64px Lalezar,Tahoma'; g.fillText(n.t, 540, 660, 960);
+  g.font = '44px Lalezar,Tahoma'; g.fillStyle = '#ffe7f5'; g.fillText(n.d, 540, 760, 960);
+  g.font = '40px Lalezar,Tahoma'; g.fillStyle = '#c6ff00'; g.fillText('كورة على أصولها · ملاعيب', 540, 1000);
+  return c;
+}
+/* لقطة الشهر بالتصميم */
+function momentImage(){
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 800; const g = c.getContext('2d');
+  g.fillStyle = '#1f8a4c'; g.fillRect(0, 0, 1200, 800);
+  g.strokeStyle = '#c6ff00'; g.lineWidth = 8; g.setLineDash([18, 14]); g.beginPath(); g.arc(600, 620, 420, Math.PI, 0); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.direction = 'rtl'; g.font = '110px Lalezar,Tahoma'; g.fillText('ليث الحارة · 38 متراً', 600, 420);
+  g.font = '50px Lalezar,Tahoma'; g.fillStyle = '#c6ff00'; g.fillText('لقطة الشهر · ملاعيب', 600, 540);
+  return c;
+}
+
 UI.screens.news = function(s){
+  const votes = {...BASE_VOTES, ...(SAVE.votes || {})};
   const voted = SAVE.votedMoment;
+  const copy = async txt => { try { await navigator.clipboard.writeText(txt); toast('تم نسخ الكابشن'); } catch(e) { toast('ما قدرت أنسخ، انسخ يدوياً'); } };
+  const act = (a, n) => {
+    if (a === 'كابشن') return copy(`${n.t}\n${n.d}\n#ملاعيب #كورة_على_أصولها`);
+    if (a === 'صورة للنشر') return saveCanvas(newsImage(n), 'malaeeb-news.png');
+    if (a === 'أرسل للمطور') return window.location.href = `mailto:${DEV_MAIL}?subject=${encodeURIComponent('خبر للمطور: ' + n.t)}&body=${encodeURIComponent(n.t + '\n' + n.d)}`;
+  };
   s.append(el('h1', {className:'pg-title'}, 'أخبار اللعيب', el('span', {className:'pill'}, 'أرسل الجديد للمطور')));
   s.append(el('div', {className:'pg-2col'},
     el('div', {className:'news-col'}, ...NEWS.map(n => el('div', {className:'news'}, el('div', {className:'news-h', style:`background:${n.c}`}, n.tag), el('b', {}, n.t), small(n.d),
-      el('div', {className:'news-act'}, ...['كابشن', 'صورة للنشر', 'أرسل للمطور'].map(a => btn(a, () => toast(`${a}: قريباً`), 'small')))))),
-    card(el('b', {}, 'لقطة الشهر'), el('div', {className:'moment'}, el('b', {}, 'ليث الحارة · 38 متراً')), btn('حمّل التصميم', () => toast('التصميم جاهز للتحميل قريباً'), 'primary'),
+      el('div', {className:'news-act'}, ...['كابشن', 'صورة للنشر', 'أرسل للمطور'].map(a => btn(a, () => act(a, n), 'small')))))),
+    card(el('b', {}, 'لقطة الشهر'), el('div', {className:'moment'}, el('b', {}, 'ليث الحارة · 38 متراً')), btn('حمّل التصميم', () => saveCanvas(momentImage(), 'malaeeb-moment.png'), 'primary'),
     el('hr'), el('b', {}, 'تصويت حدث الشهر القادم (أقوى 10)'),
-    ...MOMENT.map(([n, v]) => el('div', {className:'vrow'}, el('span', {}, n), btn(voted === n ? `✓ ${v + 1}` : `${v}`, () => { if (SAVE.votedMoment) return toast('صوّتت بالفعل'); SAVE.votedMoment = n; persist(); this.go('news'); }, 'small'))))));
+    ...MOMENT.map(n => el('div', {className:'vrow'}, el('span', {}, n), voted === n ? small(`✓ صوّتت · ${votes[n]}`) : btn(`صوّت · ${votes[n]}`, () => {
+      if (SAVE.votedMoment) return toast('صوّتت بالفعل هذا الشهر');
+      SAVE.votedMoment = n; SAVE.votes = {...votes, [n]: votes[n] + 1}; persist(); toast('تم تسجيل صوتك'); this.go('news'); }, 'small')))))); 
 };
 
 /* استوديو الاستراحة: يظهر في نص مباراة الدوري فقط */

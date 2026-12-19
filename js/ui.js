@@ -319,6 +319,13 @@ const UI = {
 };
 
 /* لوحة الواجهة: رسم أصلي بأسلوب ملصقات الشوارع */
+/* مواقع الشخصيات والكرة تتغير مع كل دخول */
+function posterJitter(){
+  const r = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const x1 = r(150, 230), x2 = r(400, 470);
+  const kits = [2, 4, 5, 6, 7].sort(() => Math.random() - .5);
+  return {x1, x2, bx:(x1 + x2) / 2 + r(-10, 30), k1:kits[0], k2:kits[1], f1:r(.4, 2.2), f2:r(.4, 2.2), dir:pick([1, -1])};
+}
 function poster(onClassic, onStreet){
   const c = el('canvas', {width:1200, height:600, className:'art', ariaHidden:'true'});
   const paint = () => {
@@ -331,9 +338,10 @@ function poster(onClassic, onStreet){
     g.strokeStyle = '#ffffff30'; g.lineWidth = 2; g.beginPath(); for (let x = -300; x < 1500; x += 38) { g.moveTo(x, 250); g.lineTo(x+220, 470); g.moveTo(x, 470); g.lineTo(x+220, 250); } g.stroke();
     g.fillStyle = '#2a2b36'; g.fillRect(0, 468, 1200, 132); g.fillStyle = '#c6ff00'; g.fillRect(0, 468, 1200, 6);
     const hero = (x, y, sc, kit, seedN, frame, face) => { g.save(); g.translate(x, y); g.scale(sc, sc); drawChar(g, 0, 0, 'classic', kit, frame, face, false, {moving:true, seed:seedN}); g.restore(); };
-    hero(215, 450, 12.5, 4, 4, .62, 1); hero(455, 500, 8, 5, 6, 1.9, -1);
-    g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#fff'; g.beginPath(); g.arc(342, 500, 42, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = INK; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(342 + Math.cos(i*1.256)*26, 500 + Math.sin(i*1.256)*26, 7, 0, 7); g.fill(); } g.beginPath(); g.arc(342, 500, 12, 0, 7); g.fill();
+    const J = posterJitter();
+    hero(J.x1, 450, 12.5, J.k1, 4, J.f1, 1); hero(J.x2, 500, 8, J.k2, 6, J.f2, J.dir);
+    g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#fff'; g.beginPath(); g.arc(J.bx, 500, 42, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = INK; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(J.bx + Math.cos(i*1.256)*26, 500 + Math.sin(i*1.256)*26, 7, 0, 7); g.fill(); } g.beginPath(); g.arc(J.bx, 500, 12, 0, 7); g.fill();
     g.save(); g.translate(860, 250); g.rotate(-.07); g.textAlign = 'center'; g.direction = 'rtl'; g.lineJoin = 'round';
     g.font = '200px Lalezar,Tahoma'; g.lineWidth = 30; g.strokeStyle = INK; g.strokeText('ملاعيب', 0, 0); g.fillStyle = '#c6ff00'; g.fillText('ملاعيب', 0, 0);
     g.font = '66px Lalezar,Tahoma'; g.lineWidth = 14; g.strokeText('كورة على أصولها', 0, 120); g.fillStyle = '#fff'; g.fillText('كورة على أصولها', 0, 120); g.restore();
