@@ -125,12 +125,29 @@ const Squad = {
       const total = Math.round(startersArr.reduce((s, p) => s + p.eff, 0) / size);
       const tone = r => r >= 85 ? 'gold' : r >= 75 ? 'green' : r >= 65 ? 'blue' : 'grey';
       const pc = (p, zone, i) => {
-        const on = st.sel && st.sel.zone === zone && st.sel.i === i, off = p.eff < p.r;
-        return el('button', {type:'button', className:`pcard ${tone(p.eff)}${on ? ' on' : ''}`, ariaLabel:`${p.n} ${PCODE[p.pos]} قوة ${p.eff}`, onclick:() => pick(zone, i)},
-          el('b', {className:'pr'}, String(p.eff)), el('i', {className:'pp'}, PCODE[p.pos]), el('span', {className:'pn'}, p.n.split(' ')[1] || p.n), off ? el('em', {className:'pw'}, '⚠') : null);
+        const on = st.sel && st.sel.zone === zone && st.sel.i === i, off = p.eff < p.r, pw = powerBadge(p);
+        return el('button', {type:'button', className:`pcard ${tone(p.eff)}${on ? ' on' : ''}${zone === 'st' ? ' pitchc' : ''}`, ariaLabel:`${p.n} ${PCODE[p.pos]} قوة ${p.eff}`, onclick:() => pick(zone, i)},
+          pw ? el('em', {className:'pwr', title:pw.t}, pw.e + ' ' + pw.k) : null,
+          el('b', {className:'pr'}, String(p.eff)), el('i', {className:'pp'}, PCODE[p.pos]),
+          el('span', {className:'pport'}, portrait(p)),
+          el('span', {className:'pn'}, p.n.split(' ')[1] || p.n), off ? el('em', {className:'pw'}, '⚠') : null);
       };
       const pitch = el('div', {className:'sq-pitch'});
       const maxD = Math.max(...slots.map(s => s.d)) || 1;
+      /* التناغم: خط بين كل لاعبين متجاورين. أخضر = تناغم قوي، أصفر = شوي، أحمر = ما فيه تناغم */
+      const coords = slots.map((sl, i) => ({x:sl.w*84 + 8, y:92 - (sl.d/maxD)*78, p:startersArr[i]}));
+      const svgNS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'sq-links'); svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:20;overflow:visible'; svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
+      const links = [];
+      for (let x1 = 0; x1 < coords.length; x1++) for (let x2 = x1 + 1; x2 < coords.length; x2++) {
+        const A = coords[x1], B = coords[x2];
+        if (Math.hypot(A.x - B.x, (A.y - B.y) * 4/3) > 36) continue;
+        const sc = chemistry(A.p, B.p), lvl = sc >= 3 ? 2 : sc >= 1 ? 1 : 0, ln = document.createElementNS(svgNS, 'line');
+        ln.setAttribute('x1', A.x); ln.setAttribute('y1', A.y); ln.setAttribute('x2', B.x); ln.setAttribute('y2', B.y);
+        ln.setAttribute('class', ['r', 'y', 'g'][lvl]); svg.append(ln); links.push(lvl);
+      }
+      const chemPct = links.length ? Math.round(links.reduce((t, l) => t + (l === 2 ? 1 : l === 1 ? .5 : 0), 0) / links.length * 100) : 0;
+      pitch.append(svg);
       slots.forEach((s, i) => {
         const c = pc(startersArr[i], 'st', i);
         c.style.left = (s.w*84 + 8) + '%'; c.style.top = (92 - (s.d/maxD)*78 - (s.d ? 0 : 0)) + '%';
@@ -152,7 +169,7 @@ const Squad = {
       const left = opts.live ? SQ_MAX_SUBS - L.subs : 0;
       root.replaceChildren(
         el('h2', {}, opts.live ? `التبديلات · متبقي ${left}` : `التشكيلة · ${team.n}`),
-        el('div', {className:'row'}, el('b', {}, `قوة الفريق ${total}`), formSel ? field('الخطة', formSel) : el('b', {}, `الخطة ${L.f}`),
+        el('div', {className:'row'}, el('b', {}, `قوة الفريق ${total} · التناغم ${chemPct}%`), formSel ? field('الخطة', formSel) : el('b', {}, `الخطة ${L.f}`),
           opts.live ? null : btn('توزيع تلقائي', () => { sq.ord = autoFill(sq.pool, sq.slots); squadSave(sq); st.sel = null; view(); }, 'small')),
         el('div', {className:'sq-wrap'}, pitch, el('div', {className:'sq-side'}, el('h3', {}, 'الاحتياط'), el('div', {className:'bench'}, ...benchArr.map((p, i) => pc(p, 'bn', i))), info)),
         el('div', {className:'row'}, btn(opts.live ? 'رجوع للمباراة' : 'تم ✔', () => opts.onClose(), 'primary')));

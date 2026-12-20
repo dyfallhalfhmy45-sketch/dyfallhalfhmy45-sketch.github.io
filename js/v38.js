@@ -204,3 +204,19 @@ UI.screens.home = function(s, a){
   const nav = s.querySelector('nav');
   if (nav) nav.after(offersTicker()); else s.prepend(offersTicker());
 };
+
+/* ---------- شارة القدرة فوق رأس اللاعب + التناغم بين اللاعبين ---------- */
+const POWER_BADGE = {'برق':'⚡', 'صاروخ':'🚀', 'جدار':'🧱', 'سحر':'🪄', 'سرعة':'💨'};
+function powerBadge(p){
+  const k = powerOf(p); if (!k) return null;
+  return {k, e:POWER_BADGE[k], t:POWERS[k]};
+}
+/* التناغم: نفس المركز +1، تقييم قريب (فرق 6 أو أقل) +1، نفس القدرة +1، نفس اسم العائلة +1 */
+function chemistry(a, b){
+  let s = 0;
+  if (a.pos === b.pos) s++;
+  if (Math.abs((a.r || 0) - (b.r || 0)) <= 6) s++;
+  const pa = powerOf(a); if (pa && pa === powerOf(b)) s++;
+  if (a.n && b.n && a.n.split(' ')[1] && a.n.split(' ')[1] === (b.n.split(' ')[1] || '')) s++;
+  return s;
+}
