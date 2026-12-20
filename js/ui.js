@@ -163,7 +163,7 @@ const UI = {
         el('p', {className:'mute'}, 'الاتصال مباشر بين الجهازين. يحتاج إنترنت، وبعض الشبكات المقيدة قد تمنعه.'));
     },
     look(s){
-      s.append(el('h2', {}, 'شكل الشخصية'), el('div', {className:'grid'}, ...Object.entries(STYLES).map(([k, n]) => {
+      s.append(el('h2', {}, 'شكل الشخصية'), el('div', {className:'grid'}, ...Object.entries(STYLES).filter(([k]) => SAVE.styles.includes(k) || STYLE_COST[k] >= 0 || GUM.items.some(i => i.give && i.give.style === k)).map(([k, n]) => {
         const own = SAVE.styles.includes(k);
         return card(preview(k, SAVE.kit), el('b', {}, n), btn(SAVE.style === k ? 'مختار ✓' : own ? 'اختيار' : STYLE_COST[k] < 0 ? '🔒 من المتجر' : `شراء ${STYLE_COST[k]} 🪙`, () => {
           if (!own && STYLE_COST[k] < 0) return this.go('shop');
