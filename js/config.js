@@ -14,8 +14,7 @@ const GUM = {
     {id:'zxubnlo', pid:'ichhW3J2016AoL4_ehKD9g==', n:'🧲 الكرة المغناطيسية', d:'تنجذب نحو المرمى — دائمة', give:{ball:'magnet'}},
     {id:'meifhy',  pid:'0K3tGdcpD08U6EsgHXDz1A==', n:'🪙 كيس الذهب', d:'200 ذهب لكل دولار', give:{gold:200}, scale:true},
     {id:'dvlggo',  pid:'riHyGLeEQ0aoCX5GI8p3hw==', n:'💰 ذهب', d:'300 ذهب لكل دولار', give:{gold:300}, scale:true},
-    {id:'klrqoq',  pid:'RTzLcFS5hH3IdLX8I6Tgkw==', n:'🥸 اللاعب الشنب', d:'شكل لاعب بشنب — دائم', give:{style:'stache'}},
-    {id:'wsdztt',  pid:'VLtd5QMutzKrU-Tcu-xwcQ==', n:'🛡️ درع الحماية', d:'3 دروع لكل دولار', give:{shields:3}, scale:true}
+    {id:'wsdztt',  pid:'VLtd5QMutzKrU-Tcu-xwcQ==', n:'🛡️ درع الحماية', d:'3 دروع لكل دولار', give:{shields:3}, scale:true},
   ]
 };
 

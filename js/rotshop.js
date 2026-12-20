@@ -11,6 +11,8 @@ const ROT_TIERS = {
 const ROT_POOL = [
   {id:'b24', t:'common', n:'⚡ بوست الذهب 24 ساعة', d:'الذهب ×1.5 لمدة يوم كامل', price:80, cur:'gold', act(){ SAVE.boost = Math.max(Date.now(), SAVE.boost) + 864e5; }},
   {id:'s2',  t:'common', n:'🛡️ درعان', d:'يحفظان كؤوسك من خسارتين', price:150, cur:'gold', act(){ SAVE.shields += 2; }},
+  {id:'b48', t:'common', n:'⚡ بوست الذهب 48 ساعة', d:'الذهب ×1.5 لمدة يومين', price:120, cur:'gold', act(){ SAVE.boost = Math.max(Date.now(), SAVE.boost) + 2 * 864e5; }},
+  {id:'sh3', t:'common', n:'🛡️ 3 دروع', d:'تحفظ كؤوسك من 3 خسارات', price:220, cur:'gold', act(){ SAVE.shields += 3; }},
   {id:'b72', t:'rare',   n:'⚡ بوست الذهب 72 ساعة', d:'الذهب ×1.5 لثلاثة أيام', price:200, cur:'gold', act(){ SAVE.boost = Math.max(Date.now(), SAVE.boost) + 3 * 864e5; }},
   {id:'pp',  t:'rare',   n:'⭐ باكج مميز', d:'حظ أكبر في اللاعبين النادرين', price:700, cur:'gold', open:true, pay:'gold'},
   {id:'vault', t:'epic', n:'🏦 خزنة نخبة', d:'2000 ذهب دفعة وحدة', price:60, cur:'gems', act(){ SAVE.gold += 2000; }},

@@ -229,13 +229,14 @@ const Gum = {
       const dollars = Math.max(1, Math.round((p.price || 100) / 100)), mult = it.scale ? dollars : 1, g = it.give;
       if (g.gold) SAVE.gold += g.gold*mult;
       if (g.shields) SAVE.shields += g.shields*mult;
+      if (g.boost) SAVE.boost = Math.max(Date.now(), SAVE.boost) + g.boost*36e5;
       if (g.ball && !SAVE.balls.includes(g.ball)) SAVE.balls.push(g.ball);
       if (g.style && !SAVE.styles.includes(g.style)) SAVE.styles.push(g.style);
       SAVE.lic.push(h); persist(); SFX.play('power'); toast('تم التفعيل! شكراً لدعمك 💚'); UI.go('shop');
     } catch (e) { out('تعذر الاتصال بالتحقق. جرّب لاحقاً أو تواصل معنا.'); }
   },
   cards(){
-    return GUM.items.map(it => {
+    return GUM.items.filter(it => it.id && it.pid).map(it => {
       const msg = el('small', {className:'mute'}, ''), inp = el('input', {placeholder:'مفتاح الترخيص من إيصال الشراء', dir:'ltr', style:'width:100%'});
       return card(el('b', {}, it.n), small(it.d),
         el('a', {href:`https://dyfall6.gumroad.com/l/${it.id}?wanted=true`, target:'_blank', rel:'noopener', className:'btn primary', style:'display:block;text-align:center'}, 'اشترِ من Gumroad ↗'),

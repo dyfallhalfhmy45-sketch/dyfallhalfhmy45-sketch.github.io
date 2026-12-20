@@ -12,7 +12,7 @@ const KITS = [
   {n:'أبيض وذهبي',a:'#f4f4f4',b:'#c9a227'},{n:'أسود ليلي',a:'#262a3d',b:'#ff4fa3'}
 ];
 const STYLES = {classic:'لاعب شوارع',bighead:'رأس كبير',robot:'روبوت',knight:'فارس',arcade:'نجم الحارة',tall:'اللاعب الطويل',stache:'اللاعب الشنب'};
-const STYLE_COST = {classic:0,bighead:0,robot:300,knight:500,arcade:800,tall:-1,stache:-1};
+const STYLE_COST = {classic:0,bighead:0,robot:300,knight:500,arcade:800,tall:900,stache:1200};
 const STADIUMS = {
   street:{n:'حارة الأسفلت',d:'ملعب الحارة الكلاسيكي: أسفلت وأرض ثابتة',g1:'#4a4d59',g2:'#474a55',line:'#e8e8e8',friction:.985,grip:1},
   night:{n:'قفص الليل',d:'قفص مغلق بإضاءة ليلية: الكرة ترتد من الشبك',g1:'#1d6a46',g2:'#196040',line:'#dfffe0',friction:.985,grip:1},
