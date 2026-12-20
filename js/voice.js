@@ -88,8 +88,10 @@ const Voice = {
 const Crowd = {
   bed:null, shots:[], token:0,
   target:0,
+  /* الطلب: بدون موسيقى في المباراة. صوت المدرجات وأغاني الجمهور متوقفة، وتبقى الصافرة والمعلق */
+  MUSIC_OFF: false,
   start(){
-    this.stop(); if (!SFX.ctx) return;
+    this.stop(); if (!SFX.ctx || this.MUSIC_OFF) return;
     const token = this.token;
     Sound.play('voice/crowd-bed.m4a', {volume:0, loop:true}).then(h => { if (token === this.token) { this.bed = h; h.volume(this.target); } else h.stop(); }).catch(() => {});
   },
@@ -105,7 +107,7 @@ const Crowd = {
     for (const n of this.shots) n.volume(SAVE.muted ? 0 : n.level);
   },
   burst(name, level){
-    if (!SFX.ctx) return;
+    if (!SFX.ctx || this.MUSIC_OFF) return;
     const token = this.token; let h = null;
     Sound.play(`voice/crowd-${name}.m4a`, {volume:SAVE.muted ? 0 : level, ended:() => { this.shots = this.shots.filter(x => x !== h); }}).then(n => {
       if (token !== this.token) return n.stop();

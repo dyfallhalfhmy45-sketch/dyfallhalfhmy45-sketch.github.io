@@ -43,10 +43,13 @@ const OFFICIAL_MATCH = null;
 
 /* إرسال الإيميلات عبر EmailJS (مجاني، المفاتيح عامة وآمنة للنشر). بدونها ما تنرسل رسائل وتظهر رسالة توضيح للاعب.
    أنشئ حساب في emailjs.com، واربط Gmail، وأنشئ Template فيه المتغيرات: {{to_email}} {{subject}} {{body}}. */
-const MAIL = {service:'service_2aky7ak', template:'template_58875ul', key:'erqpiSI5Apiz8Xbvl'};
+const MAIL = {service:'service_2aky7ak', template:'template_58875ul', key:'gkpj-Zwm3OACRk5nb'};
 
 /* بصمة كلمة سر المطور (SHA-256). ما تكتب كلمة السر نفسها هنا. لتوليدها افتح Console في المتصفح واكتب:
    crypto.subtle.digest('SHA-256', new TextEncoder().encode('كلمتك')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
    والصق الناتج هنا. */
 const DEV_HASH = '';
 const DEV_MAIL = 'dyfallhalfhmy45@gmail.com';
+
+/* عنوان سيرفر ملاعيب (البطولات والعروض والتذكيرات). مثال: 'https://malaeeb-server.onrender.com'. فاضي = بدون سيرفر */
+const SERVER_URL = 'https://malaeeb-server.onrender.com';

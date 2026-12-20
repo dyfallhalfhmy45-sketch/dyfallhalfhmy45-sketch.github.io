@@ -52,7 +52,7 @@ const UI = {
     const s = $('#screen'); s.replaceChildren(); this.screens[name].call(this, s, arg); if (name === 'home' && typeof Gate !== 'undefined') { if (!SAVE.gate) Gate.show(); else if (!SAVE.intro && typeof Intro !== 'undefined') Intro.show(); }
     $('#intro').hidden = name !== 'home';
     const main = [['home','الرئيسية'],['play','العب'],['league','الدوري'],['stands','المدرجات'],['news','الأخبار'],['club','ناديي']];
-    const more = [['challenges','التحديات'],['village','القرية'],['look','المظهر'],['shop','المتجر'],['board','التصنيف'],['profile','هويتي'],['guide','طريقة اللعب'],['online','أونلاين']];
+    const more = [['challenges','التحديات'],['village','القرية'],['look','المظهر'],['shop','المتجر'],['board','التصنيف'],['profile','هويتي'],['guide','طريقة اللعب'],['online','أونلاين'],['season','الموسم والتحدي'],['auction','المزاد'],['cardstore','متجر البطاقات'],['lineupch','تحدي التشكيلة'],['tour','البطولات']];
     const inMore = more.some(([k]) => k === name);
     const mainBtns = [...main.map(([k, t]) => btn(t, () => this.go(k), k === name ? 'sel' : '')), btn(inMore ? 'المزيد ▴' : 'المزيد ▾', () => { this.moreOpen = !this.moreOpen; this.go(name, arg); }, inMore ? 'sel' : '')];
     s.append(el('nav', {className:'tabs'}, ...mainBtns));
@@ -201,8 +201,8 @@ const UI = {
         card(el('b', {}, '⚡ بوست الذهب'), small(SAVE.boost > Date.now() ? 'مفعّل: الذهب ×1.5' : 'الذهب ×1.5 لمدة 24 ساعة'), btn('40 💎', () => { if (SAVE.boost > Date.now()) return toast('البوست شغال عندك'); if (spend(0, 40)) { SAVE.boost = Date.now() + 86400000; done('البوست شغال 24 ساعة'); } })),
         card(el('b', {}, '🎰 عجلة الحظ'), small('جوائز ذهب وجواهر ودرع، والحظ يحدد'), btn('15 💎', () => { if (spend(0, 15)) Wheel.spin(); })),
         card(el('b', {}, '🏦 خزنة الذهب'), small('3000 ذهب دفعة وحدة'), btn('80 💎', () => { if (spend(0, 80)) { SAVE.gold += 3000; done('+3000 ذهب'); } })),
-        card(el('b', {}, '📦 باكج لاعبين'), small('لاعبين عشوائيين لناديك'), btn('250 🪙', () => Pack.open(false))),
-        card(el('b', {}, '⭐ باكج مميز'), small('حظ أكبر في اللاعبين النادرين'), btn('700 🪙', () => Pack.open(true))),
+        card(el('b', {}, '📦 باكج لاعبين'), small('لاعبين عشوائيين لناديك'), btn('250 🪙', () => Pack.open(false)), btn('15 💎', () => Pack.open(false, null, 'gems'))),
+        card(el('b', {}, '⭐ باكج مميز'), small('حظ أكبر في اللاعبين النادرين'), btn('700 🪙', () => Pack.open(true)), btn('40 💎', () => Pack.open(true, null, 'gems'))),
         card(el('b', {}, '💎 باقة جواهر'), small('5 جواهر'), btn('250 🪙', () => { if (spend(250)) { SAVE.gems += 5; done('+5 جواهر'); } })),
         card(el('b', {}, '🛡️ درع حماية'), small('يحفظ كؤوسك عند خسارة واحدة'), btn('150 🪙', () => { if (spend(150)) { SAVE.shields++; done('+1 درع'); } })),
         ...Object.entries(BALLS).filter(([, b]) => b.cost).map(([k, b]) => card(el('b', {}, `الكرة ${b.n}`), small(b.d),

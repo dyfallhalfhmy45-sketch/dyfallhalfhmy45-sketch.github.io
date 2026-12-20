@@ -64,7 +64,7 @@ function newId(){
 function defaultSave(){
   return { boost:0, intro:false, gate:false, train:{d:'', last:0, acc:40}, league:null, votedMoment:'', votes:null, devMode:false,v:1,name:pick(NAMES1)+' '+pick(NAMES2),country:pick(COUNTRIES),id:newId(),gold:300,gems:20,cups:0,shields:1,
     kit:0,style:'classic',stadium:'night',ball:'fire',styles:['classic','bighead'],balls:['fire','speed'],
-    village:{stadium:0,academy:0,market:0},classic:{lg:'spl',team:0,olg:'spl',opp:1,len:6,size:11},quality:'high',cam:'tv',caster:'sultan',club:defaultClub(),done:[],best:{keeper:0,juggle:0,bar:0,penalty:0},stats:{matches:0,wins:0,goals:0,kicks:0,runner:1,packs:0,cupsWon:0},tour:null,legends:[],lic:[],story:0,msDone:[],kb:null,pb:null,dev:'pc',daily:null,gift:'',muted:false};
+    village:{stadium:0,academy:0,market:0},classic:{lg:'spl',team:0,olg:'spl',opp:1,len:6,size:11},quality:'high',cam:'tv',caster:'sultan',club:defaultClub(),done:[],best:{keeper:0,juggle:0,bar:0,penalty:0},stats:{matches:0,wins:0,goals:0,kicks:0,runner:1,packs:0,cupsWon:0},tour:null,legends:[],auction:[],season:{claimed:-1,bought:[],lu:-1},powers:false,tourReg:null,lic:[],story:0,msDone:[],kb:null,pb:null,dev:'pc',daily:null,gift:'',muted:false};
 }
 /* يقبل فقط القيم السليمة (يحمي من ملفات الحفظ التالفة) */
 function sanitizeSave(o){
@@ -82,6 +82,9 @@ function sanitizeSave(o){
   d.league = o.league && typeof o.league === 'object' ? {joined:!!o.league.joined, playing:!!o.league.playing} : null;
   d.intro = o.intro === true;
   d.google = o.google && typeof o.google === 'object' ? {id:String(o.google.id || '').slice(0, 40), n:String(o.google.n || '').slice(0, 24)} : null;
+  d.powers = o.powers === true; d.tourReg = o.tourReg && typeof o.tourReg.id === "string" ? {id:String(o.tourReg.id).slice(0, 30), t:num(o.tourReg.t, 0, 1e15)} : null;
+  d.auction = Array.isArray(o.auction) ? o.auction.slice(0, 4).filter(x => x && typeof x.n === 'string').map(x => ({id:String(x.id || '').slice(0, 24), n:String(x.n).slice(0, 24), r:num(x.r, 45, 99), pos:['GK','DEF','MID','ATT'].includes(x.pos) ? x.pos : 'MID', ce:num(x.ce, 0, 5), price:num(x.price, 0, 1e6), ends:num(x.ends, 0, 1e15), slot:num(x.slot, 0, 10)})) : [];
+  d.season = {lu: o.season && Number.isInteger(o.season.lu) ? o.season.lu : -1, claimed: o.season && Number.isInteger(o.season.claimed) ? o.season.claimed : -1, bought: o.season && Array.isArray(o.season.bought) ? o.season.bought.slice(-60).filter(x => typeof x === 'string').map(x => x.slice(0, 20)) : []};
   d.legends = Array.isArray(o.legends) ? o.legends.slice(0, 12).filter(x => x && typeof x === 'object').map(x => ({n:String(x.n || '').slice(0, 24), c:String(x.c || '').slice(0, 20), m:num(x.m, 0, 1e6), w:num(x.w, 0, 1e6), g:num(x.g, 0, 1e6), t:num(x.t, 0, 1e6), s:num(x.s, 0, 99)})) : [];
   d.lic = Array.isArray(o.lic) ? o.lic.filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)).slice(-200) : [];
   if (o.ad && typeof o.ad.d === 'string') d.ad = {d:o.ad.d.slice(0, 12), n:num(o.ad.n, 0, 99), t:num(o.ad.t, 0, 9e12)};

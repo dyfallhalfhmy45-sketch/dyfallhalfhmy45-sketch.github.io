@@ -19,6 +19,7 @@ const Fans = {
       const before = p.pop === undefined ? 50 : p.pop;
       p.pop = clamp(Math.round(before + (sc[k] - avg)*7 + (sc[k] - 6)*3), 0, 100);
       p.en = clamp((p.en === undefined ? 100 : p.en) - 18, 0, 100);
+      if (sc[k] >= 7.6) p.r = Math.min(95, (p.r || 60) + 1); else if (sc[k] <= 4.4) p.r = Math.max(50, (p.r || 60) - 1);
       if (p.pop >= before + 6) lines.push(`📈 ${p.n}: شعبيتك ارتفعت (${p.pop}%) والسعر صار ${Fans.price(p)}`);
       else if (p.pop <= before - 6) lines.push(`📉 ${p.n}: هبطت الشعبية (${p.pop}%) والسعر ${Fans.price(p)}${p.pop <= 30 ? ' — ⚠️ لا تلعبه!' : ''}`);
     });

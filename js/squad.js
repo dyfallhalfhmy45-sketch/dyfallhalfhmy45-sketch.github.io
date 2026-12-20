@@ -49,7 +49,7 @@ function poolFor(team){
   POOL.forEach((pos, i) => {
     let n; do { n = SQ_FIRST[Math.floor(rnd()*SQ_FIRST.length)] + ' ' + SQ_LAST[Math.floor(rnd()*SQ_LAST.length)]; } while (used.has(n)); used.add(n);
     const sub = i >= 11, r = clamp(Math.round(team.r + (rnd()*10 - 4) - (sub ? 7 : 0) + (pos === 'ATT' ? 1 : 0)), 50, 97);
-    out.push({n, r, pos, seed:Math.floor(rnd()*97), ce:Math.floor(rnd()*6)});
+    out.push({n, r, pos, seed:Math.floor(rnd()*97), ce:Math.floor(rnd()*12)});
   });
   return out;
 }

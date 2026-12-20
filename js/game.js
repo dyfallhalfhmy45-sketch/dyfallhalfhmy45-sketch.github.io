@@ -587,12 +587,13 @@ const G = {
     const moving = Math.hypot(inp.x, inp.y);
     /* اللياقة: الركض يستنزفها والوقوف يعيدها */
     const sprint = inp.sprint && moving > .3 && p.stam > .05;
-    p.stam = clamp(p.stam + (sprint ? -.0045 : moving < .2 ? .004 : .0016), 0, 1);
+    p.stam = clamp(p.stam + (sprint ? -.0045 : moving < .2 ? .004 : .0016) + (SAVE.powers && powerOf(p) === "جدار" ? .0012*powerStr(p) : 0), 0, 1);
     const rating = m.classic ? ((p.r || m.looks[p.team].r) - 80) / 250 : 0;
     const perk = p.team === 0 && this.opts.opp === 'bot' ? SAVE.village.academy*.02 : 0;
     const st0 = STADIUMS[m.stadium];
     let max = (p.role === 0 ? 2.15 : 1.6 + perk) * (1 + rating) * m.speed * (st0.spd || 1) * (p.speed ? 1.45 : 1);
     if (sprint) max *= 1.38;
+    if (SAVE.powers && powerOf(p) === "سرعة") max *= 1 + .1*powerStr(p);
     if (p.stam < .2) max *= .82;
     if (!human && this.opts.opp === 'bot' && p.team !== this.side) max *= .8 + (this.opts.diff || 2)*.046;
     if (has) max *= .9;
@@ -704,6 +705,10 @@ const G = {
     const err = (1 - p.stam)*.07 + (over > 1.2 ? .22 : .015), a = rand(-err, err);
     [ax, ay] = [ax*Math.cos(a) - ay*Math.sin(a), ax*Math.sin(a) + ay*Math.cos(a)];
     let v = (STADIUMS[m.stadium].pw || 1) * (3.4 + c*3.8 + Math.min(over, 1.2)*2.2) * (p.power ? 1.35 : 1) * m.speed * (m.classic ? 1.12 * (1 + ((p.r || 75) - 75)/450) : 1);
+    /* القدرات الخارقة: كل ما ارتفع تقييم اللاعب كانت قدرته أقوى */
+    const pw = SAVE.powers && typeof powerOf === 'function' ? powerOf(p) : '', pst = clamp(((p.r || 0) - 70) / 25, 0, 1);
+    if (pw === 'صاروخ') v *= 1 + .18*pst;
+    if (pw === 'برق' && c > .5) { v *= 1 + .12*pst; FX.burst(p.x, p.y, '#7dd3ff', 16, 5); SFX.play('power'); }
     let type = '';
     /* كاسة: لمسة خفيفة أمام حارس متقدم داخل المنطقة */
     const gkp = m.p[(1-p.team)*m.size];
@@ -731,7 +736,8 @@ const G = {
     let best = null, score = -1e9;
     for (const q of m.p) if (q.team === p.team && q !== p && !q.off) {
       const dx = q.x-p.x, dy = q.y-p.y, d = Math.hypot(dx, dy) || 1;
-      const s = (dx*p.fx + dy*p.fy)/d*130 - Math.abs(d - (lofted ? 250 : 110))*.18 - (q.role ? 0 : 60);
+      const mg = SAVE.powers && powerOf(p) === "سحر" ? powerStr(p) : 0;
+      const s = (dx*p.fx + dy*p.fy)/d*130 - Math.abs(d - (lofted ? 250 : 110))*.18 - (q.role ? 0 : 60) + mg*(dx*p.fx/d)*40;
       if (s > score) { score = s; best = q; }
     }
     let tx = best.x + best.vx*16 - p.x, ty = best.y + best.vy*16 - p.y;
@@ -1426,6 +1432,7 @@ const G = {
     if (o.tour && SAVE.tour) return Cup.report(score, side);
     if (o.story) return Story.report(score, side);
     if (o.train) return UI.overlay('أحسنت! 👏', `${score[side]} - ${score[1-side]}`, [['القائمة', () => this.quit(), 'primary']]);
+    if (o.seasonCh) return Season.report(o.seasonCh, mine, theirs, m);
     if (o.ch) {
       const c = o.ch, ok = c.goals ? mine >= c.goals : c.long ? m.longCount >= c.long : c.beats ? m.beats >= c.beats : c.clean ? mine > theirs && theirs === 0 : mine > theirs;
       return challengeDone(o.challenge, ok, `${mine} - ${theirs}`);
