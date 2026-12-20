@@ -220,3 +220,18 @@ function chemistry(a, b){
   if (a.n && b.n && a.n.split(' ')[1] && a.n.split(' ')[1] === (b.n.split(' ')[1] || '')) s++;
   return s;
 }
+
+/* ===== حماية الرسم: لو صار خطأ في منتصف الإطار، ما تبقى حالات الرسم (zoom/إزاحة) متراكمة ===== */
+(function(){
+  const cvEl = document.getElementById('cv');
+  const resetCanvas = () => { try { cvEl.width = cvEl.width; } catch (e) {} };
+  const origDraw = G.draw, origTick = G.tick;
+  G.draw = function(){
+    try { return origDraw.apply(this, arguments); }
+    catch (e) { console.error('draw', e); resetCanvas(); }
+  };
+  G.tick = function(){
+    try { return origTick.apply(this, arguments); }
+    catch (e) { console.error('tick', e); }
+  };
+})();
