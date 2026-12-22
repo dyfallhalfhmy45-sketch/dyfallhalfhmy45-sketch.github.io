@@ -1259,13 +1259,13 @@ const G = {
     if (!this.replay && m.classic && m.pend && m.p[m.pend.vi] && !m.goalT) {
       /* كاميرا الاحتكاك: قريبة على اللاعب المتضرر، مثل تقطيعة الفاول في الكرة الحديثة */
       const v = m.p[m.pend.vi], o = m.p[m.pend.oi];
-      tz = Math.max(tz, 1.9); tx = o ? (v.x + o.x)/2 : v.x; ty = o ? (v.y + o.y)/2 - 10 : v.y - 10;
+      tx = o ? (v.x + o.x)/2 : v.x; ty = o ? (v.y + o.y)/2 - 10 : v.y - 10;
     }
     const rr = m.restart, cs = !this.replay && m.classic && (rr && (rr.type === 'penalty' || rr.fk) ? {team:rr.team, x:rr.x, y:rr.y} : m.cs);
     if (cs && !m.goalT) {
       /* كاميرا الجزاء والحرة: قريبة وخلف الكرة باتجاه المرمى */
       const gx = this.oppX(cs.team), dist = Math.abs(gx - cs.x), dr = this.dir(cs.team);
-      tz = clamp(VW/(dist + 190), 1.5, 2.7); tx = cs.x + dr*Math.min(dist*.5, VW/tz*.3); ty = (cs.y + m.cy)/2 - 8;
+      tz = clamp(VW/(dist + 420), 1.1, 1.35); tx = cs.x + dr*Math.min(dist*.5, VW/tz*.3); ty = (cs.y + m.cy)/2 - 8;
     }
     if (this.replay) { tz = VW/(m.classic ? 440 : 360); tx = b.x; ty = b.y - 10 + (this.replay.var ? 55 : 0); }
     else if (focus && !(cs && !m.goalT)) { const k = Math.min(1, focus.over); tz = (m.classic ? 1.6 : 1.3) + k*1.2; tx = focus.x + focus.fx*18; ty = focus.y - 4; }
@@ -1432,6 +1432,7 @@ const G = {
     if (o.tour && SAVE.tour) return Cup.report(score, side);
     if (o.story) return Story.report(score, side);
     if (o.train) return UI.overlay('أحسنت! 👏', `${score[side]} - ${score[1-side]}`, [['القائمة', () => this.quit(), 'primary']]);
+    if (o.ranked) return Ranked.report(mine, theirs);
     if (o.seasonCh) return Season.report(o.seasonCh, mine, theirs, m);
     if (o.ch) {
       const c = o.ch, ok = c.goals ? mine >= c.goals : c.long ? m.longCount >= c.long : c.beats ? m.beats >= c.beats : c.clean ? mine > theirs && theirs === 0 : mine > theirs;
